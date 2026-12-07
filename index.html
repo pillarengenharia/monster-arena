@@ -7,11 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Monster Arena">
 <meta name="theme-color" content="#160f22">
+<title>MONSTER ARENA</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 
-<title>MONSTER ARENA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
@@ -63,6 +63,22 @@ button svg{width:18px;height:18px;flex:none}
 .row button{flex:1 1 auto}
 .tools button{flex:1}
 .hint{font-size:12px;color:var(--muted);margin:0}
+.shop{position:fixed;right:12px;top:70px;bottom:12px;width:320px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;display:none;flex-direction:column;gap:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:2}
+body.shop-open .shop{display:flex}
+.shop-head{display:flex;align-items:center;gap:8px}
+.shop-head h3{flex:1;margin:0;font:400 20px/1 Bungee,Impact,sans-serif;color:var(--yel)}
+.shop-head button{min-height:38px}
+.shop-rows{overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:4px;flex:1}
+.srow h2{font:700 12px/1 system-ui,sans-serif;color:var(--muted);margin:0 0 7px}
+.srow h2 small{font-weight:400}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.opt{flex-direction:column;gap:4px;min-height:62px;padding:6px 3px;font-size:11.5px;font-weight:600;white-space:normal;text-align:center;line-height:1.1}
+.opt svg{width:34px;height:28px}
+.opt.big svg{width:56px;height:30px}
+.opt[aria-pressed=true]{background:#43204a;border-color:var(--pink);color:#fff;box-shadow:inset 0 0 0 1px var(--pink)}
+.shop .colors{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.shop .sw{min-height:24px;border-radius:7px}
+body.arena .shop{display:none!important}
 body:not(.arena) .arena-ui{display:none!important}
 body.arena .tray,body.arena .build-only{display:none!important}
 .sm-only{display:none!important}
@@ -114,6 +130,17 @@ body.arena .tray,body.arena .build-only{display:none!important}
   .pedal{width:66px}.pedal.brake{height:94px}.pedal.gas{height:128px}
   .wheel-tip{display:none}
   .hud{top:62px}
+  .shop{left:0;right:0;top:auto;bottom:0;width:auto;height:284px;border-radius:18px 18px 0 0;padding:10px 10px max(10px,env(safe-area-inset-bottom));gap:6px}
+  body.shop-open .tray{display:none}
+  .shop .hint{display:none}
+  .shop-head h3{font-size:17px}
+  .shop-rows{gap:8px}
+  .srow h2{margin-bottom:5px}
+  .opts{display:flex;overflow-x:auto;gap:6px}
+  .opt{flex:0 0 76px;min-height:58px}
+  .opt.big{flex-basis:88px}
+  .shop .colors{display:flex;overflow-x:auto;gap:6px}
+  .shop .sw{flex:0 0 32px;min-height:32px}
 }
 </style>
 </head>
@@ -146,6 +173,7 @@ body.arena .tray,body.arena .build-only{display:none!important}
     <div class="colors" id="colors"></div>
   </div>
   <div class="row actions">
+    <button id="shopBtn" class="hot" aria-pressed="false" aria-controls="shop">Oficina</button>
     <button id="modelsBtn" class="hot">Modelos</button>
     <button data-act="undo" class="sm-only" aria-label="Desfazer">Desfazer</button>
     <button data-act="redo" class="sm-only" aria-label="Refazer">Refazer</button>
@@ -156,6 +184,12 @@ body.arena .tray,body.arena .build-only{display:none!important}
     <button id="garage">Salvar / abrir</button>
   </div>
   <p class="hint">Toque para colocar. Arraste para girar a câmera, pinça ou rolagem para zoom. Botão direito do mouse apaga. Tecla R gira a peça e muda o lado da rampa.</p>
+</aside>
+
+<aside class="shop build-only" id="shop" aria-labelledby="shopT">
+  <div class="shop-head"><h3 id="shopT">Oficina</h3><button id="shopClose">Fechar</button></div>
+  <p class="hint">Misture tudo: qualquer carroceria, em qualquer chassi, com qualquer pneu. Dá para desfazer.</p>
+  <div class="shop-rows" id="shopRows"></div>
 </aside>
 
 <div class="hud arena-ui">
@@ -520,10 +554,11 @@ function buildBody() {
     } else if (p.t === 'spring') {
       const b = [p.x + 0.5, p.y, p.z + 0.5];
       box(g, p.x+0.12, p.x+0.88, p.y, p.y+0.22, p.z+0.12, p.z+0.88, STEEL, 1);
-      box(g, p.x+0.12, p.x+0.88, p.y+2.78, p.y+3, p.z+0.12, p.z+0.88, STEEL, 1);
-      cyl(g, add(b, [0, 0.22, 0]), [0,1,0], 0.13, 2.56, 8, STEEL, 1, false, false);
-      cyl(g, add(b, [0, 0.22, 0]), [0,1,0], 0.2, 1.1, 10, DARK, 1, false, true);
-      helix(g, add(b, [0, 0.3, 0]), 0.34, 0.075, 2.4, 5.5, col, sm);
+      const h = p.s[1];
+      box(g, p.x+0.12, p.x+0.88, p.y+h-0.22, p.y+h, p.z+0.12, p.z+0.88, STEEL, 1);
+      cyl(g, add(b, [0, 0.22, 0]), [0,1,0], 0.13, h-0.44, 8, STEEL, 1, false, false);
+      cyl(g, add(b, [0, 0.22, 0]), [0,1,0], 0.2, (h-0.44)*0.45, 10, DARK, 1, false, true);
+      helix(g, add(b, [0, 0.3, 0]), 0.34, 0.075, h-0.6, (h-0.6)*2.3, col, sm);
     } else if (p.t === 'light') {
       fbox(g, c, F, U, V, -0.5, 0.4, -0.5, 0.5, -0.5, 0.5, col, pm);
       cyl(g, add(c, scl(F, 0.4)), F, 0.44, 0.1, 20, STEEL, 1, false, true);
@@ -775,10 +810,10 @@ function buildArena() {
 /* ---------- state ---------- */
 let body = {count: 0}, beams = {count: 0};
 let piece = 'b22', tool = 'put', color = CI('Rosa'), rotIdx = 0, mirror = true, lightsOn = true, lightLvl = 1;
-let mode = 'build';
+let mode = 'build', handEdits = false;
 const undo = [], redo = [];
-const snap = () => ({vox: vox.slice(), parts: JSON.parse(JSON.stringify(parts))});
-function restore(s) { vox = s.vox.slice(); parts = JSON.parse(JSON.stringify(s.parts)); changed(false); }
+const snap = () => ({vox: vox.slice(), parts: JSON.parse(JSON.stringify(parts)), cfg: cfg ? Object.assign({}, cfg) : null, hand: handEdits});
+function restore(s) { vox = s.vox.slice(); parts = JSON.parse(JSON.stringify(s.parts)); cfg = s.cfg ? Object.assign({}, s.cfg) : null; handEdits = !!s.hand; changed(false); if (typeof renderShop === 'function') renderShop(); }
 function pushUndo() { undo.push(snap()); if (undo.length > 60) undo.shift(); redo.length = 0; updUndo(); }
 function changed(save = true) {
   rebuildOcc();
@@ -792,12 +827,12 @@ function serialize() {
   const runs = []; let v = vox[0], n = 0;
   for (let k = 0; k < vox.length; k++) { if (vox[k] === v) n++; else { runs.push(v + '*' + n); v = vox[k]; n = 1; } }
   runs.push(v + '*' + n);
-  return JSON.stringify({v: 2, r: runs.join(','), p: parts});
+  return JSON.stringify({v: 2, r: runs.join(','), p: parts, cfg, hand: handEdits});
 }
 function deserialize(s) {
   const d = JSON.parse(s), out = new Uint8Array(NX*NY*NZ); let k = 0;
   for (const run of d.r.split(',')) { let [v, n] = run.split('*').map(Number); if ((d.v || 1) < 2 && v >= 17 && v <= 32) v = GLASS(v - 17); out.fill(v, k, k + n); k += n; }
-  vox = out; parts = d.p || []; changed(false);
+  vox = out; parts = d.p || []; cfg = d.cfg || null; handEdits = d.cfg ? !!d.hand : true; changed(false); if (typeof renderShop === 'function') renderShop();
 }
 
 /* ---------- placing ---------- */
@@ -827,6 +862,7 @@ function putAt(mn, s, f, dir) {
   for (let x = mn[0]; x < mn[0]+s[0]; x++) for (let y = mn[1]; y < mn[1]+s[1]; y++) for (let z = mn[2]; z < mn[2]+s[2]; z++) if (inB(x, y, z) && !occupied(x, y, z)) vox[ix(x, y, z)] = v;
 }
 function act(hit) {
+  handEdits = true;
   if (!hit) return;
   if (tool === 'put') {
     const P = PIECE[piece], f = P.faced ? faceFor(hit) : null, s = pieceSize(f), mn = placement(hit, s);
@@ -1006,7 +1042,7 @@ function sound(kind) {
   } catch (e) {}
 }
 
-/* ---------- ready-made models ---------- */
+/* ---------- workshop: any body on any platform, with any tyres, grille and lights ---------- */
 function fill(x0, x1, y0, y1, z0, z1, c, glass = false) {
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (inB(x, y, z)) vox[ix(x, y, z)] = glass ? GLASS(c) : BRICK(c);
 }
@@ -1014,202 +1050,184 @@ function slopes(x0, x1, y0, y1, z0, z1, c, d) {
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (inB(x, y, z)) vox[ix(x, y, z)] = SLOPE(c, d);
 }
 const blank = () => { vox = new Uint8Array(NX*NY*NZ); parts = []; };
-const PT = (t, x, y, z, c, s, f = null, st) => parts.push({t, x, y, z, s, c, f, st});
-function pair(t, x, y, z, c, s, f = null, st) { PT(t, x, y, z, c, s, f, st); const z2 = NZ - z - s[2]; if (z2 !== z) PT(t, x, y, z2, c, s, f ? [f[0], f[1], -f[2]] : null, st); }
-const TS = {monster: [8, 4], giant: [10, 5], offroad: [7, 3], truck: [6, 3], street: [6, 2]};
-function wheelsAt(type, xs, c) { const [D, W] = TS[type], st = type === 'giant' ? 'monster' : type; for (const x of xs) { PT('tire', x, 0, 0, c, [D, D, W], null, st); PT('tire', x, 0, NZ - W, c, [D, D, W], null, st); } }
 const FRONT = [-1, 0, 0], BACK = [1, 0, 0];
-function example() {
-  blank();
-  const P = CI('Rosa'), K = CI('Preto'), G = CI('Cinza claro'), D = CI('Cinza escuro'), M = CI('Pink choque'), Y = CI('Amarelo'), B = CI('Azul');
-  for (const [x, z] of [[4, 0], [4, 20], [34, 0], [34, 20]]) PT('tire', x, 0, z, M, [8, 8, 4], null, 'monster');
-  for (const [x, z] of [[8, 5], [8, 18], [38, 5], [38, 18]]) PT('spring', x, 4, z, M, [1, 3, 1]);
-  fill(5, 42, 7, 7, 6, 7, D); fill(5, 42, 7, 7, 16, 17, D); fill(7, 9, 7, 7, 8, 15, D); fill(37, 39, 7, 7, 8, 15, D);
-  fill(3, 12, 8, 8, 0, 3, K); fill(3, 12, 8, 8, 20, 23, K); fill(33, 42, 8, 8, 0, 3, K); fill(33, 42, 8, 8, 20, 23, K);
-  fill(2, 45, 8, 11, 4, 19, P);
-  fill(2, 16, 12, 12, 5, 18, P);
-  fill(17, 30, 12, 13, 5, 18, P);
-  for (const z of [5, 18]) { fill(17, 17, 14, 17, z, z, P); fill(24, 24, 14, 17, z, z, P); fill(30, 30, 14, 17, z, z, P); fill(18, 23, 14, 17, z, z, Y, true); fill(25, 29, 14, 17, z, z, B, true); }
-  fill(17, 17, 14, 17, 6, 17, Y, true); fill(30, 30, 14, 17, 6, 17, B, true);
-  fill(17, 30, 18, 18, 5, 18, P);
-  fill(31, 45, 12, 13, 4, 4, P); fill(31, 45, 12, 13, 19, 19, P); fill(45, 45, 12, 13, 5, 18, P);
-  for (const z of [4, 19]) { fill(32, 32, 14, 17, z, z, M); fill(44, 44, 14, 17, z, z, M); fill(32, 44, 18, 18, z, z, M); }
-  fill(32, 32, 18, 18, 5, 18, M); fill(44, 44, 18, 18, 5, 18, M);
-  PT('exhaust', 31, 12, 5, G, [1, 4, 1]); PT('exhaust', 31, 12, 18, G, [1, 4, 1]);
-  fill(1, 1, 8, 9, 3, 20, G); fill(46, 46, 8, 9, 3, 20, D);
-  for (let z = 9; z <= 14; z++) { PT('grille', 1, 10, z, G, [1,1,1], FRONT); PT('grille', 1, 11, z, G, [1,1,1], FRONT); }
-  for (const z of [5, 6, 17, 18]) PT('light', 1, 11, z, G, [1,1,1], FRONT);
-  for (const z of [8, 10, 13, 15]) PT('light', 17, 19, z, K, [1,1,1], FRONT);
-  PT('tail', 46, 10, 5, K, [1,1,1], BACK); PT('tail', 46, 10, 18, K, [1,1,1], BACK);
+const TS = {monster: [8, 4], giant: [10, 5], offroad: [7, 3], truck: [6, 3], street: [6, 2]};
+function free(x, y, z, s) {
+  for (let a = x; a < x + s[0]; a++) for (let b = y; b < y + s[1]; b++) for (let c = z; c < z + s[2]; c++) if (!inB(a, b, c) || vox[ix(a, b, c)]) return false;
+  for (const p of parts) if (x < p.x + p.s[0] && p.x < x + s[0] && y < p.y + p.s[1] && p.y < y + s[1] && z < p.z + p.s[2] && p.z < z + s[2]) return false;
+  return true;
+}
+const tryPT = (t, x, y, z, c, s, f = null, st) => { if (free(x, y, z, s)) { parts.push({t, x, y, z, s, c, f, st}); return true; } return false; };
+function tryPair(t, x, y, z, c, s, f = null, st) { tryPT(t, x, y, z, c, s, f, st); const z2 = NZ - z - s[2]; if (z2 !== z) tryPT(t, x, y, z2, c, s, f ? [f[0], f[1], -f[2]] : null, st); }
+function fillFree(x0, x1, y0, y1, z0, z1, c) {
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (free(x, y, z, [1, 1, 1])) vox[ix(x, y, z)] = BRICK(c);
+}
+function frameFor(c) {
+  const tracks = c.plat === 'tracks', [D, W] = tracks ? [4, 3] : TS[c.tire];
+  const zL = tracks ? 4 : W, zR = NZ - 1 - zL;
+  const axles = {monster: [8, 38], pickup: [8, 36], truck: [7, 40 - D, 41], jeep: [10, 32], race: [8, 36], tracks: []}[c.plat];
+  const yB = tracks ? 5 : c.plat === 'race' ? Math.max(1, Math.round(D/2) - 2) : c.plat === 'monster' ? D + 1 : D;
+  return {D, W, zL, zR, axles, yB};
+}
+function platform(c, F) {
+  const {D, W, zL, zR, axles, yB} = F, K = CI('Preto'), G = CI('Cinza escuro');
+  if (c.plat === 'tracks') {
+    const L = c.body === 'excavator' ? 16 : 30, x = c.body === 'excavator' ? 15 : 8;
+    tryPT('track', x, 0, 1, G, [L, 4, 3]); tryPT('track', x, 0, NZ - 4, G, [L, 4, 3]);
+    fill(x + 2, x + L - 3, 1, 3, 4, NZ - 5, G); fill(x + L/2 - 4, x + L/2 + 3, 4, 4, 8, 15, K);
+    return;
+  }
+  const st = c.tire === 'giant' ? 'monster' : c.tire;
+  for (const ax of axles) { const x = Math.round(ax - D/2); tryPT('tire', x, 0, 0, c.rim, [D, D, W], null, st); tryPT('tire', x, 0, NZ - W, c.rim, [D, D, W], null, st); }
+  if (c.plat === 'race') return;
+  const xa = Math.max(2, Math.min(...axles) - Math.ceil(D/2) - 1), xb = Math.min(45, Math.max(...axles) + Math.ceil(D/2));
+  fill(xa, xb, yB - 1, yB - 1, zL + 2, zL + 3, G); fill(xa, xb, yB - 1, yB - 1, zR - 3, zR - 2, G);
+  for (const ax of axles) {
+    fill(ax - 1, ax + 1, yB - 1, yB - 1, zL + 4, zR - 4, G);
+    const y0 = Math.floor(D/2), h = yB - 1 - y0;
+    if (h >= 2) { tryPT('spring', ax, y0, zL, c.acc, [1, h, 1]); tryPT('spring', ax, y0, zR, c.acc, [1, h, 1]); }
+    if (c.plat !== 'truck') { const a = ax - Math.ceil(D/2), b = ax + Math.ceil(D/2) - 1; fill(a, b, D, D, 0, W - 1, K); fill(a, b, D, D, NZ - W, NZ - 1, K); }
+  }
+}
+function letters(y, zL, zR) {
   const font = {G: ['###','#..','#.#','###'], U: ['#.#','#.#','#.#','###'], A: ['###','#.#','###','#.#'], I: ['#','#','#','#'], O: ['###','#.#','#.#','###']};
-  const word = [['G', 15, CI('Vermelho')], ['U', 19, CI('Verde')], ['A', 23, CI('Azul')], ['I', 27, CI('Marrom')], ['O', 29, M]];
-  for (const [ch, x0, c] of word) font[ch].forEach((row, r) => [...row].forEach((px, k) => {
-    if (px !== '#') return; const x = x0 + k, y = 11 - r;
-    vox[ix(x, y, 19)] = BRICK(c); vox[ix(15 + 31 - x, y, 4)] = BRICK(c);
+  const word = [['G', 15, CI('Vermelho')], ['U', 19, CI('Verde')], ['A', 23, CI('Azul')], ['I', 27, CI('Marrom')], ['O', 29, CI('Pink choque')]];
+  for (const [ch, x0, col] of word) font[ch].forEach((row, r) => [...row].forEach((px, k) => {
+    if (px !== '#') return; const x = x0 + k, yy = y + 3 - r;
+    vox[ix(x, yy, zR)] = BRICK(col); vox[ix(15 + 31 - x, yy, zL)] = BRICK(col);
   }));
-  changed();
 }
-function mTubarao() {
+const GL = () => CI('Cinza escuro');
+const BODIES = {
+  rosa(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, Y = CI('Amarelo'), B = CI('Azul');
+    fill(2, 45, y, y+3, zL, zR, C); fill(2, 16, y+4, y+4, zL+1, zR-1, C); fill(17, 30, y+4, y+5, zL+1, zR-1, C);
+    for (const z of [zL+1, zR-1]) { fill(17, 17, y+6, y+9, z, z, C); fill(24, 24, y+6, y+9, z, z, C); fill(30, 30, y+6, y+9, z, z, C); fill(18, 23, y+6, y+9, z, z, Y, true); fill(25, 29, y+6, y+9, z, z, B, true); }
+    fill(17, 17, y+6, y+9, zL+2, zR-2, Y, true); fill(30, 30, y+6, y+9, zL+2, zR-2, B, true); fill(17, 30, y+10, y+10, zL+1, zR-1, C);
+    fill(31, 45, y+4, y+5, zL, zL, C); fill(31, 45, y+4, y+5, zR, zR, C); fill(45, 45, y+4, y+5, zL+1, zR-1, C);
+    for (const z of [zL, zR]) { fill(32, 32, y+6, y+9, z, z, A); fill(44, 44, y+6, y+9, z, z, A); fill(32, 44, y+10, y+10, z, z, A); }
+    fill(32, 32, y+10, y+10, zL+1, zR-1, A); fill(44, 44, y+10, y+10, zL+1, zR-1, A);
+    letters(y, zL, zR);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+2}, roof: {x: 17, y: y+11}, exh: [[31, y+4, zL+1]]};
+  },
+  tubarao(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, Tq = CI('Turquesa');
+    fill(2, 45, y, y+3, zL, zR, C); fill(2, 45, y, y, zL, zR, A);
+    fill(3, 15, y+4, y+4, zL+1, zR-1, C); slopes(2, 2, y+4, y+4, zL+1, zR-1, C, 0); slopes(15, 15, y+5, y+5, zL+1, zR-1, C, 0);
+    fill(16, 40, y+4, y+5, zL+1, zR-1, C);
+    for (const z of [zL+1, zR-1]) { for (const x of [16, 24, 32, 40]) fill(x, x, y+6, y+8, z, z, C); fill(17, 23, y+6, y+8, z, z, Tq, true); fill(25, 31, y+6, y+8, z, z, Tq, true); fill(33, 39, y+6, y+8, z, z, Tq, true); }
+    fill(16, 16, y+6, y+8, zL+2, zR-2, Tq, true); fill(40, 40, y+6, y+8, zL+2, zR-2, Tq, true); fill(16, 40, y+9, y+9, zL+1, zR-1, C);
+    for (let k = 0; k < 4; k++) { fill(27 + k, 30, y+10+k, y+10+k, 11, 12, C); slopes(26 + k, 26 + k, y+10+k, y+10+k, 11, 12, C, 0); }
+    fill(41, 45, y+4, y+4, zL+1, zR-1, C);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+2}, roof: {x: 16, y: y+10}, exh: [[42, y+5, zL+2]]};
+  },
+  pickup(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 44, y, y+3, zL, zR, C); fill(3, 15, y+4, y+4, zL+1, zR-1, C); slopes(2, 2, y+4, y+4, zL+1, zR-1, C, 0);
+    fill(16, 27, y+4, y+5, zL+1, zR-1, C);
+    for (const z of [zL+1, zR-1]) { fill(16, 16, y+6, y+8, z, z, C); fill(21, 21, y+6, y+8, z, z, C); fill(27, 27, y+6, y+8, z, z, C); fill(17, 20, y+6, y+8, z, z, G, true); fill(22, 26, y+6, y+8, z, z, G, true); }
+    fill(16, 16, y+6, y+8, zL+2, zR-2, G, true); fill(27, 27, y+6, y+8, zL+2, zR-2, G, true);
+    fill(17, 27, y+9, y+9, zL+1, zR-1, C); slopes(16, 16, y+9, y+9, zL+1, zR-1, C, 0);
+    fill(28, 44, y+4, y+5, zL, zL, C); fill(28, 44, y+4, y+5, zR, zR, C); fill(44, 44, y+4, y+5, zL+1, zR-1, C);
+    for (const z of [zL+1, zR-1]) fill(29, 29, y+6, y+8, z, z, A); fill(29, 29, y+9, y+9, zL+1, zR-1, A);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 45, y: y+2}, roof: {x: 29, y: y+10}, exh: [[28, y+4, zL+1]]};
+  },
+  bau(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 13, y, y+3, zL, zR, C);
+    for (const z of [zL, zR]) { fill(2, 2, y+4, y+7, z, z, C); fill(9, 13, y+4, y+7, z, z, C); fill(3, 8, y+4, y+7, z, z, G, true); }
+    fill(2, 2, y+4, y+7, zL+1, zR-1, G, true); fill(13, 13, y+4, y+7, zL+1, zR-1, C);
+    fill(2, 2, y+8, y+8, zL, zR, C); fill(3, 13, y+8, y+9, zL, zR, C); slopes(2, 2, y+9, y+9, zL, zR, C, 0);
+    fill(15, 45, y, y+12, zL, zR, A);
+    for (const z of [zL, zR]) fill(15, 45, y+2, y+3, z, z, C);
+    return {front: {x: 1, y0: y+1, y1: y+2}, rear: {x: 46, y: y+1}, roof: {x: 3, y: y+10}, exh: [[14, y, zL]]};
+  },
+  basculante(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 8, y, y+3, zL+1, zR-1, C); fill(3, 8, y+4, y+4, zL+1, zR-1, C); slopes(2, 2, y+4, y+4, zL+1, zR-1, C, 0);
+    fill(9, 17, y, y+3, zL, zR, C);
+    for (const z of [zL, zR]) { fill(9, 9, y+4, y+6, z, z, C); fill(13, 13, y+4, y+6, z, z, C); fill(17, 17, y+4, y+6, z, z, C); fill(10, 12, y+4, y+6, z, z, G, true); fill(14, 16, y+4, y+6, z, z, G, true); }
+    fill(9, 9, y+4, y+6, zL+1, zR-1, G, true); fill(17, 17, y+4, y+6, zL+1, zR-1, C); fill(9, 17, y+7, y+7, zL, zR, C);
+    fill(19, 45, y, y, zL, zR, A); fill(19, 45, y+1, y+6, zL, zL, C); fill(19, 45, y+1, y+6, zR, zR, C);
+    fill(19, 19, y+1, y+8, zL+1, zR-1, C); fill(15, 18, y+8, y+8, zL+1, zR-1, C); fill(45, 45, y+1, y+5, zL+1, zR-1, C);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+1}, roof: {x: 10, y: y+8}, exh: [[18, y, zL]]};
+  },
+  jeep(c, F) {
+    const {yB: y, zL, zR} = F, C = c.col, A = c.acc, x1 = Math.min(45, Math.max(36, (F.axles.length ? Math.max(...F.axles) : 30) + 6));
+    fill(2, x1, y, y+3, zL, zR, C); fill(3, 15, y+4, y+4, zL+1, zR-1, C);
+    fill(16, 16, y+4, y+4, zL+1, zR-1, C); fill(16, 16, y+5, y+6, zL+1, zL+1, C); fill(16, 16, y+5, y+6, zR-1, zR-1, C);
+    fill(16, 16, y+5, y+6, zL+2, zR-2, CI('Cinza claro'), true); fill(16, 16, y+7, y+7, zL+1, zR-1, C);
+    fill(23, 25, y+4, y+4, zL+2, zL+5, A); fill(23, 25, y+4, y+4, zR-5, zR-2, A); fill(25, 25, y+5, y+6, zL+2, zL+5, A); fill(25, 25, y+5, y+6, zR-5, zR-2, A);
+    const xr = x1 - 2;
+    for (const z of [zL+1, zR-1]) { fill(22, 22, y+4, y+7, z, z, A); fill(xr, xr, y+4, y+7, z, z, A); fill(17, xr, y+8, y+8, z, z, A); }
+    fill(22, 22, y+8, y+8, zL+2, zR-2, A); fill(xr, xr, y+8, y+8, zL+2, zR-2, A);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: x1 + 1, y: y+2}, roof: {x: 22, y: y+9}, exh: [[x1 - 1, y+4, zL+1]]};
+  },
+  race(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL(), K = CI('Preto');
+    if (y >= 1) fill(2, 44, y-1, y-1, zL+2, zR-2, K);
+    fill(2, 44, y, y+1, zL, zR, C); fill(4, 44, y+2, y+2, zL, zR, C); slopes(3, 3, y+2, y+2, zL, zR, C, 0);
+    fill(9, 43, y+3, y+3, zL+1, zR-1, C); slopes(8, 8, y+3, y+3, zL+1, zR-1, C, 0);
+    fill(19, 30, y+4, y+5, zL+4, zR-4, G, true); slopes(18, 18, y+4, y+4, zL+4, zR-4, C, 0); fill(31, 34, y+4, y+4, zL+4, zR-4, C);
+    fill(20, 30, y+6, y+6, zL+5, zR-5, C); slopes(19, 19, y+6, y+6, zL+5, zR-5, C, 0);
+    fill(4, 44, y+2, y+2, 10, 13, A); slopes(3, 3, y+2, y+2, 10, 13, A, 0); fill(9, 43, y+3, y+3, 10, 13, A); slopes(8, 8, y+3, y+3, 10, 13, A, 0); fill(20, 30, y+6, y+6, 10, 13, A); slopes(19, 19, y+6, y+6, 10, 13, A, 0);
+    for (const z of [7, 16]) fill(41, 41, y+4, y+5, z, z, K);
+    fill(39, 43, y+6, y+6, zL+1, zR-1, A); slopes(38, 38, y+6, y+6, zL+1, zR-1, A, 0);
+    return {front: {x: 1, y0: y, y1: y+1}, rear: {x: 45, y: y+1}, roof: {x: 20, y: y+7}, exh: [[36, y+4, zL+2]]};
+  },
+  excavator(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(12, 34, y, y+3, zL, zR, C); fill(31, 34, y+4, y+6, zL+1, zR-1, A);
+    const zc = zR - 6;
+    fill(22, 29, y+4, y+4, zc, zR, C); fill(22, 22, y+5, y+9, zR, zR, C); fill(29, 29, y+5, y+9, zR, zR, C);
+    fill(23, 28, y+5, y+9, zR, zR, G, true); fill(23, 28, y+5, y+9, zc, zc, G, true); fill(22, 22, y+5, y+9, zc+1, zR-1, G, true); fill(22, 22, y+5, y+9, zc, zc, C); fill(29, 29, y+5, y+9, zc, zR-1, C);
+    fill(22, 29, y+10, y+10, zc, zR, C); slopes(21, 21, y+10, y+10, zc, zR, C, 0);
+    fill(19, 21, y+4, y+5, 7, 10, C);
+    for (const [k, a, b] of [[6, 17, 20], [7, 15, 18], [8, 14, 17], [9, 12, 15], [10, 11, 14], [11, 9, 12], [12, 8, 11], [13, 6, 9]]) { fill(a, b, y+k, y+k, 7, 10, C); slopes(a - 1, a - 1, y+k, y+k, 7, 10, C, 0); }
+    fill(6, 7, y+4, y+12, 8, 9, C);
+    tryPT('bucket', 4, y+2, 7, C, [2, 2, 3], FRONT);
+    tryPT('lightSq', 21, y+9, zc+1, C, [1,1,1], FRONT); tryPT('lightSq', 21, y+9, zR-1, C, [1,1,1], FRONT);
+    return {front: {x: 11, y0: y+1, y1: y+2}, rear: {x: 35, y: y+1}, roof: {x: 23, y: y+11, z: zR-3}, exh: [[32, y+7, zL+2]]};
+  }
+};
+function accessories(c, F, meta) {
+  const {zL, zR} = F, K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado'), fr = meta.front, fx = fr.x;
+  if (c.grille !== 'none') {
+    const gt = c.grille === 'hex' ? 'grilleHex' : 'grille', rows = c.grille === 'bars' ? [fr.y0, fr.y0 + 1, fr.y0 + 2] : [fr.y0, fr.y0 + 1];
+    for (const yy of rows) for (let z = 9; z <= 14; z++) tryPT(gt, fx, yy, z, gt === 'grilleHex' ? K : Cr, [1,1,1], FRONT);
+  }
+  const lt = c.lights === 'square' ? 'lightSq' : 'light';
+  for (const z of [zL + 1, zL + 2]) tryPair(lt, fx, fr.y1, z, c.lights === 'square' ? c.col : Cr, [1,1,1], FRONT);
+  if (c.bull && fx >= 1) tryPair('bullbar', fx - 1, Math.max(0, fr.y0 - 1), zL + 1, K, [1, 2, 4], FRONT);
+  if (fr.y0 >= 1 && c.body !== 'excavator') fillFree(fx, fx, fr.y0 - 1, fr.y0 - 1, zL, zR, Cr);
+  const rr = meta.rear;
+  if (rr.x < NX) { tryPair('tail', rr.x, rr.y, zL, K, [1,1,1], BACK); fillFree(rr.x, rr.x, Math.max(0, rr.y - 2), rr.y - 1, zL, zR, D); }
+  const R = meta.roof;
+  if (R && c.ledbar) { if (R.z != null) tryPT('lightbar', R.x, R.y, R.z - 2, K, [1, 1, 4], FRONT); else tryPair('lightbar', R.x, R.y, 8, K, [1, 1, 4], FRONT); }
+  if (R && c.beacon) { if (R.z != null) tryPT('beacon', R.x + 3, R.y, R.z, K, [1,1,1]); else tryPair('beacon', R.x + 3, R.y, 11, K, [1,1,1]); }
+  if (c.exhaust) for (const [x, yy, z] of meta.exh) tryPair('exhaust', x, yy, z, Cr, [1, 4, 1]);
+}
+let cfg = null;
+function compose(c) {
+  cfg = Object.assign({}, c); handEdits = false;
   blank();
-  const B = CI('Azul'), W = CI('Branco'), K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado'), Tq = CI('Turquesa');
-  wheelsAt('giant', [3, 33], Cr);
-  for (const x of [8, 38]) pair('spring', x, 5, 6, B, [1, 3, 1]);
-  fill(4, 43, 8, 8, 7, 8, D); fill(4, 43, 8, 8, 15, 16, D); fill(6, 9, 8, 8, 9, 14, D); fill(36, 39, 8, 8, 9, 14, D);
-  for (const [a, b] of [[2, 13], [32, 43]]) { fill(a, b, 10, 10, 0, 4, K); fill(a, b, 10, 10, 19, 23, K); }
-  fill(2, 45, 9, 12, 5, 18, B); fill(2, 45, 9, 9, 5, 18, W);
-  fill(3, 15, 13, 13, 6, 17, B); slopes(2, 2, 13, 13, 6, 17, B, 0); slopes(15, 15, 14, 14, 6, 17, B, 0);
-  fill(16, 40, 13, 14, 6, 17, B);
-  for (const z of [6, 17]) { for (const x of [16, 24, 32, 40]) fill(x, x, 15, 17, z, z, B); fill(17, 23, 15, 17, z, z, Tq, true); fill(25, 31, 15, 17, z, z, Tq, true); fill(33, 39, 15, 17, z, z, Tq, true); }
-  fill(16, 16, 15, 17, 7, 16, Tq, true); fill(40, 40, 15, 17, 7, 16, Tq, true);
-  fill(16, 40, 18, 18, 6, 17, B);
-  fill(27, 30, 19, 19, 11, 12, B); fill(28, 30, 20, 20, 11, 12, B); fill(29, 30, 21, 21, 11, 12, B); fill(30, 30, 22, 22, 11, 12, B);
-  slopes(26, 26, 19, 19, 11, 12, B, 0); slopes(27, 27, 20, 20, 11, 12, B, 0); slopes(28, 28, 21, 21, 11, 12, B, 0); slopes(29, 29, 22, 22, 11, 12, B, 0);
-  fill(41, 45, 13, 13, 6, 17, B);
-  pair('exhaust', 42, 14, 7, Cr, [1, 4, 1]);
-  pair('lightbar', 16, 19, 7, K, [1, 1, 4], FRONT);
-  for (let z = 8; z <= 15; z++) { PT('grilleHex', 1, 10, z, K, [1,1,1], FRONT); PT('grilleHex', 1, 11, z, K, [1,1,1], FRONT); }
-  pair('light', 1, 12, 6, Cr, [1,1,1], FRONT); pair('light', 1, 12, 7, Cr, [1,1,1], FRONT);
-  fill(1, 1, 9, 9, 5, 18, W);
-  fill(46, 46, 9, 10, 5, 18, D); pair('tail', 46, 11, 6, K, [1,1,1], BACK);
+  const F = frameFor(cfg);
+  platform(cfg, F);
+  const meta = BODIES[cfg.body](cfg, F);
+  accessories(cfg, F, meta);
   changed();
 }
-function mPickup() {
-  blank();
-  const R = CI('Vermelho'), K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado');
-  wheelsAt('offroad', [5, 33], K);
-  for (const x of [8, 36]) pair('spring', x, 3, 4, R, [1, 3, 1]);
-  fill(4, 42, 6, 6, 6, 7, D); fill(4, 42, 6, 6, 16, 17, D);
-  for (const [a, b] of [[4, 12], [32, 40]]) { fill(a, b, 7, 7, 0, 2, K); fill(a, b, 7, 7, 21, 23, K); }
-  fill(2, 44, 7, 10, 3, 20, R);
-  fill(3, 15, 11, 11, 4, 19, R); slopes(2, 2, 11, 11, 4, 19, R, 0);
-  fill(16, 27, 11, 12, 4, 19, R);
-  for (const z of [4, 19]) { fill(16, 16, 13, 15, z, z, R); fill(21, 21, 13, 15, z, z, R); fill(27, 27, 13, 15, z, z, R); fill(17, 20, 13, 15, z, z, D, true); fill(22, 26, 13, 15, z, z, D, true); }
-  fill(16, 16, 13, 15, 5, 18, D, true); fill(27, 27, 13, 15, 5, 18, D, true);
-  fill(17, 27, 16, 16, 4, 19, R); slopes(16, 16, 16, 16, 4, 19, R, 0);
-  fill(28, 44, 11, 12, 3, 3, R); fill(28, 44, 11, 12, 20, 20, R); fill(44, 44, 11, 12, 4, 19, R);
-  for (const z of [4, 19]) fill(29, 29, 13, 15, z, z, K);
-  fill(29, 29, 16, 16, 4, 19, K);
-  pair('lightbar', 29, 17, 6, K, [1, 1, 4], FRONT);
-  fill(1, 1, 7, 7, 3, 20, Cr);
-  for (let z = 9; z <= 14; z++) for (const y of [8, 9]) PT('grille', 1, y, z, Cr, [1,1,1], FRONT);
-  for (const z of [5, 6]) pair('lightSq', 1, 10, z, R, [1,1,1], FRONT);
-  pair('fog', 1, 8, 5, K, [1,1,1], FRONT);
-  fill(45, 45, 7, 8, 3, 20, D); pair('tail', 45, 9, 4, K, [1,1,1], BACK);
-  changed();
-}
-function mBau() {
-  blank();
-  const O = CI('Laranja'), Wt = CI('Branco'), K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado');
-  wheelsAt('truck', [4, 30, 37], Cr);
-  for (const x of [7, 33, 40]) pair('spring', x, 3, 4, D, [1, 3, 1]);
-  fill(2, 45, 6, 6, 5, 6, K); fill(2, 45, 6, 6, 17, 18, K);
-  fill(1, 12, 7, 10, 3, 20, O);
-  for (const z of [3, 20]) { fill(1, 1, 11, 14, z, z, O); fill(8, 12, 11, 14, z, z, O); fill(2, 7, 11, 14, z, z, D, true); }
-  fill(1, 1, 11, 14, 4, 19, D, true); fill(12, 12, 11, 14, 4, 19, O);
-  fill(1, 1, 15, 15, 3, 20, O); fill(2, 12, 15, 16, 3, 20, O); slopes(1, 1, 16, 16, 3, 20, O, 0);
-  fill(0, 0, 7, 7, 3, 20, D);
-  for (let z = 8; z <= 15; z++) for (const y of [8, 9]) PT('grille', 0, y, z, Cr, [1,1,1], FRONT);
-  for (const z of [4, 5]) pair('lightSq', 0, 8, z, O, [1,1,1], FRONT);
-  pair('beacon', 6, 17, 10, O, [1,1,1]);
-  pair('exhaust', 13, 7, 3, Cr, [1, 4, 1]);
-  fill(14, 45, 7, 19, 3, 20, Wt);
-  for (const z of [3, 20]) fill(14, 45, 9, 10, z, z, O);
-  pair('tail', 46, 7, 4, K, [1,1,1], BACK);
-  changed();
-}
-function mBasculante() {
-  blank();
-  const Y = CI('Amarelo'), K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado');
-  wheelsAt('truck', [3, 31, 38], K);
-  for (const x of [6, 34, 41]) pair('spring', x, 3, 4, D, [1, 3, 1]);
-  fill(1, 45, 6, 6, 5, 6, K); fill(1, 45, 6, 6, 17, 18, K);
-  fill(1, 7, 7, 10, 5, 18, Y); fill(2, 7, 11, 11, 5, 18, Y); slopes(1, 1, 11, 11, 5, 18, Y, 0);
-  for (let z = 9; z <= 14; z++) for (const y of [7, 8, 9]) PT('grille', 0, y, z, Cr, [1,1,1], FRONT);
-  for (const z of [6, 7]) pair('light', 0, 9, z, Y, [1,1,1], FRONT);
-  fill(0, 0, 6, 6, 4, 19, D);
-  fill(8, 17, 7, 10, 3, 20, Y);
-  for (const z of [3, 20]) { fill(8, 8, 11, 13, z, z, Y); fill(13, 13, 11, 13, z, z, Y); fill(17, 17, 11, 13, z, z, Y); fill(9, 12, 11, 13, z, z, D, true); fill(14, 16, 11, 13, z, z, D, true); }
-  fill(8, 8, 11, 13, 4, 19, D, true); fill(17, 17, 11, 13, 4, 19, Y);
-  fill(8, 17, 14, 14, 3, 20, Y);
-  pair('beacon', 12, 15, 11, Y, [1,1,1]);
-  PT('exhaust', 18, 7, 4, Cr, [1, 4, 1]);
-  fill(19, 45, 7, 7, 3, 20, D);
-  fill(19, 45, 8, 13, 3, 3, Y); fill(19, 45, 8, 13, 20, 20, Y);
-  fill(19, 19, 8, 15, 4, 19, Y); fill(15, 18, 15, 15, 4, 19, Y);
-  fill(45, 45, 8, 12, 4, 19, Y);
-  pair('tail', 46, 7, 4, K, [1,1,1], BACK);
-  changed();
-}
-function mEscavadeira() {
-  blank();
-  const Y = CI('Amarelo'), K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado');
-  PT('track', 16, 0, 1, D, [14, 4, 3]); PT('track', 16, 0, 20, D, [14, 4, 3]);
-  fill(18, 27, 1, 3, 4, 19, D);
-  fill(20, 25, 4, 4, 8, 15, K);
-  fill(12, 34, 5, 8, 3, 20, Y);
-  fill(31, 34, 9, 11, 4, 19, K);
-  fill(22, 29, 9, 9, 13, 19, Y);
-  fill(22, 22, 10, 14, 19, 19, Y); fill(29, 29, 10, 14, 19, 19, Y);
-  fill(23, 28, 10, 14, 19, 19, D, true); fill(23, 28, 10, 14, 13, 13, D, true);
-  fill(22, 22, 10, 14, 14, 18, D, true); fill(22, 22, 10, 14, 13, 13, Y);
-  fill(29, 29, 10, 14, 13, 18, Y);
-  fill(22, 29, 15, 15, 13, 19, Y); slopes(21, 21, 15, 15, 13, 19, Y, 0);
-  PT('beacon', 26, 16, 16, Y, [1,1,1]);
-  PT('lightSq', 21, 14, 14, Y, [1,1,1], FRONT); PT('lightSq', 21, 14, 18, Y, [1,1,1], FRONT);
-  PT('exhaust', 32, 12, 6, Cr, [1, 4, 1]);
-  fill(19, 21, 9, 10, 7, 10, Y);
-  for (const [y, a, b] of [[11, 17, 20], [12, 15, 18], [13, 14, 17], [14, 12, 15], [15, 11, 14], [16, 9, 12], [17, 8, 11], [18, 6, 9]]) { fill(a, b, y, y, 7, 10, Y); slopes(a - 1, a - 1, y, y, 7, 10, Y, 0); }
-  fill(6, 7, 9, 17, 8, 9, Y);
-  PT('bucket', 4, 7, 7, Y, [2, 2, 3], FRONT);
-  changed();
-}
-function mJipe() {
-  blank();
-  const Gn = CI('Verde'), K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado');
-  wheelsAt('offroad', [6, 29], K);
-  for (const x of [9, 32]) pair('spring', x, 3, 4, Gn, [1, 3, 1]);
-  fill(4, 37, 6, 6, 6, 7, D); fill(4, 37, 6, 6, 16, 17, D);
-  for (const [a, b] of [[5, 13], [28, 36]]) { fill(a, b, 7, 7, 0, 2, K); fill(a, b, 7, 7, 21, 23, K); }
-  fill(3, 38, 7, 10, 3, 20, Gn);
-  fill(3, 15, 11, 11, 4, 19, Gn);
-  for (let z = 8; z <= 15; z++) for (const y of [8, 9, 10]) PT('grille', 2, y, z, Cr, [1,1,1], FRONT);
-  pair('light', 2, 10, 5, Cr, [1,1,1], FRONT);
-  fill(1, 1, 7, 7, 3, 20, K);
-  fill(16, 16, 11, 11, 4, 19, Gn); fill(16, 16, 12, 13, 4, 4, Gn); fill(16, 16, 12, 13, 19, 19, Gn); fill(16, 16, 12, 13, 5, 18, CI('Cinza claro'), true); fill(16, 16, 14, 14, 4, 19, Gn);
-  fill(23, 25, 11, 11, 6, 9, K); fill(23, 25, 11, 11, 14, 17, K); fill(25, 25, 12, 13, 6, 9, K); fill(25, 25, 12, 13, 14, 17, K);
-  for (const z of [4, 19]) { fill(22, 22, 11, 14, z, z, K); fill(36, 36, 11, 14, z, z, K); fill(17, 36, 15, 15, z, z, K); }
-  fill(22, 22, 15, 15, 5, 18, K); fill(36, 36, 15, 15, 5, 18, K);
-  pair('lightbar', 22, 16, 6, K, [1, 1, 4], FRONT);
-  fill(39, 39, 7, 8, 3, 20, K); pair('tail', 39, 9, 4, K, [1,1,1], BACK);
-  changed();
-}
-function mCorrida() {
-  blank();
-  const R = CI('Vermelho'), Wt = CI('Branco'), K = CI('Preto'), Cr = CI('Cromado'), D = CI('Cinza escuro');
-  wheelsAt('street', [5, 34], Cr);
-  fill(1, 44, 1, 1, 4, 19, K);
-  fill(1, 44, 2, 3, 2, 21, R);
-  fill(3, 44, 4, 4, 2, 21, R); slopes(2, 2, 4, 4, 2, 21, R, 0);
-  fill(8, 43, 5, 5, 3, 20, R); slopes(7, 7, 5, 5, 3, 20, R, 0);
-  fill(18, 30, 6, 7, 6, 17, D, true); slopes(17, 17, 6, 6, 6, 17, R, 0); fill(31, 34, 6, 6, 6, 17, R);
-  fill(19, 30, 8, 8, 7, 16, R); slopes(18, 18, 8, 8, 7, 16, R, 0);
-  fill(3, 44, 4, 4, 10, 13, Wt); slopes(2, 2, 4, 4, 10, 13, Wt, 0); fill(8, 43, 5, 5, 10, 13, Wt); slopes(7, 7, 5, 5, 10, 13, Wt, 0); fill(19, 30, 8, 8, 10, 13, Wt); slopes(18, 18, 8, 8, 10, 13, Wt, 0);
-  for (const z of [7, 16]) fill(41, 41, 6, 7, z, z, K);
-  fill(39, 43, 8, 8, 3, 20, Wt); slopes(38, 38, 8, 8, 3, 20, Wt, 0);
-  for (const z of [5, 6]) pair('lightSq', 0, 3, z, R, [1,1,1], FRONT);
-  for (let z = 8; z <= 15; z++) PT('grilleHex', 0, 2, z, K, [1,1,1], FRONT);
-  pair('tail', 45, 3, 4, K, [1,1,1], BACK);
-  changed();
-}
+const P_ = (o) => Object.assign({plat: 'monster', body: 'rosa', tire: 'monster', grille: 'chrome', lights: 'round', ledbar: true, beacon: false, exhaust: true, bull: false, col: CI('Rosa'), acc: CI('Pink choque'), rim: CI('Pink choque')}, o);
 const MODELS = [
-  {id: 'rosa', name: 'Monster rosa', desc: 'O caminhão do desenho, com GUAIO na lateral', type: 'monster', col: '#d68aa4', build: example},
-  {id: 'tubarao', name: 'Monster Tubarão', desc: 'Pneus gigantes, barbatana e boca de colmeia', type: 'monster', col: '#0055bf', build: mTubarao},
-  {id: 'pickup', name: 'Caminhonete 4x4', desc: 'Pneus de trilha, santo antônio e barra de LED', type: 'pickup', col: '#c91a09', build: mPickup},
-  {id: 'bau', name: 'Caminhão baú', desc: 'Cabine laranja, 6 rodas e baú branco', type: 'truck', col: '#fe8a18', build: mBau},
-  {id: 'basculante', name: 'Basculante', desc: 'Caminhão de caçamba com giroflex', type: 'dump', col: '#f2cd37', build: mBasculante},
-  {id: 'escavadeira', name: 'Escavadeira', desc: 'Esteiras, braço comprido e caçamba', type: 'excavator', col: '#f2cd37', build: mEscavadeira},
-  {id: 'jipe', name: 'Jipe', desc: 'Aberto, com gaiola e grade de barras', type: 'jeep', col: '#237841', build: mJipe},
-  {id: 'corrida', name: 'Carro de corrida', desc: 'Baixinho, pneus de rua e aerofólio', type: 'race', col: '#c91a09', build: mCorrida}];
+  {id: 'rosa', name: 'Monster rosa', desc: 'O caminhão do desenho, com GUAIO na lateral', type: 'monster', col: '#d68aa4', cfg: P_({})},
+  {id: 'tubarao', name: 'Monster Tubarão', desc: 'Pneus gigantes, barbatana e boca de colmeia', type: 'monster', col: '#0055bf', cfg: P_({body: 'tubarao', tire: 'giant', grille: 'hex', col: CI('Azul'), acc: CI('Branco'), rim: CI('Cromado')})},
+  {id: 'pickup', name: 'Caminhonete 4x4', desc: 'Pneus de trilha, santo antônio e barra de LED', type: 'pickup', col: '#c91a09', cfg: P_({plat: 'pickup', body: 'pickup', tire: 'offroad', lights: 'square', exhaust: false, col: CI('Vermelho'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'bau', name: 'Caminhão baú', desc: 'Cabine laranja, 6 rodas e baú branco', type: 'truck', col: '#fe8a18', cfg: P_({plat: 'truck', body: 'bau', tire: 'truck', lights: 'square', ledbar: false, beacon: true, col: CI('Laranja'), acc: CI('Branco'), rim: CI('Cromado')})},
+  {id: 'basculante', name: 'Basculante', desc: 'Caminhão de caçamba com giroflex', type: 'dump', col: '#f2cd37', cfg: P_({plat: 'truck', body: 'basculante', tire: 'truck', ledbar: false, beacon: true, col: CI('Amarelo'), acc: CI('Cinza escuro'), rim: CI('Preto')})},
+  {id: 'escavadeira', name: 'Escavadeira', desc: 'Esteiras, braço comprido e caçamba', type: 'excavator', col: '#f2cd37', cfg: P_({plat: 'tracks', body: 'excavator', grille: 'none', lights: 'square', ledbar: false, beacon: true, col: CI('Amarelo'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'jipe', name: 'Jipe', desc: 'Aberto, com gaiola e grade de barras', type: 'jeep', col: '#237841', cfg: P_({plat: 'jeep', body: 'jeep', tire: 'offroad', grille: 'bars', exhaust: false, col: CI('Verde'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'corrida', name: 'Carro de corrida', desc: 'Baixinho, pneus de rua e aerofólio', type: 'race', col: '#c91a09', cfg: P_({plat: 'race', body: 'race', tire: 'street', grille: 'hex', lights: 'square', ledbar: false, exhaust: false, col: CI('Vermelho'), acc: CI('Branco'), rim: CI('Cromado')})}];
+const example = () => compose(MODELS[0].cfg);
 const W8 = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#18161d" stroke="#444" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r*0.45}" fill="#bbb"/>`;
 const MICON = {
   monster: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="10" y="16" width="100" height="20" rx="4" fill="${c}"/><rect x="46" y="4" width="34" height="14" rx="3" fill="${c}"/><rect x="50" y="7" width="12" height="9" fill="#9ad"/><rect x="65" y="7" width="12" height="9" fill="#9ad"/>${W8(30, 46, 15)}${W8(90, 46, 15)}</svg>`,
@@ -1219,6 +1237,7 @@ const MICON = {
   excavator: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="34" y="46" width="70" height="14" rx="7" fill="#2a2830"/><circle cx="42" cy="53" r="4" fill="#888"/><circle cx="96" cy="53" r="4" fill="#888"/><rect x="34" y="32" width="72" height="14" rx="2" fill="${c}"/><rect x="66" y="14" width="22" height="20" rx="2" fill="${c}"/><rect x="70" y="18" width="14" height="10" fill="#9ad"/><path d="M50 32 L30 8 L14 30" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round"/><path d="M8 30h12l-2 10H10z" fill="${c}"/></svg>`,
   jeep: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="12" y="26" width="94" height="16" rx="3" fill="${c}"/><rect x="40" y="12" width="4" height="15" fill="${c}"/><path d="M58 26V12h40v14" fill="none" stroke="#222" stroke-width="3"/>${W8(32, 46, 12)}${W8(86, 46, 12)}</svg>`,
   race: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M6 44 L20 32 L48 30 L58 22 L82 22 L92 30 L112 32 L114 44 Z" fill="${c}"/><rect x="60" y="25" width="20" height="6" fill="#335"/><rect x="98" y="16" width="16" height="4" fill="#f2f2f2"/><rect x="104" y="20" width="3" height="10" fill="#222"/><path d="M8 40h104" stroke="#f2f2f2" stroke-width="3"/>${W8(28, 46, 9)}${W8(92, 46, 9)}</svg>`};
+
 /* ---------- UI ---------- */
 const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let toastT = 0;
@@ -1284,9 +1303,62 @@ $('mdlg').addEventListener('click', e => {
   if (e.target === $('mdlg')) { $('mdlg').classList.remove('open'); return; }
   const b = e.target.closest('[data-model]'); if (!b) return;
   const m = MODELS.find(x => x.id === b.dataset.model);
-  pushUndo(); m.build(); $('mdlg').classList.remove('open'); toast(m.name + ': pronto para modificar');
+  pushUndo(); compose(m.cfg); renderShop(); $('mdlg').classList.remove('open'); toast(m.name + ': troque as peças na Oficina');
 });
-$('clear').addEventListener('click', () => { pushUndo(); vox = new Uint8Array(NX*NY*NZ); parts = []; changed(); toast('Mesa limpa. Dá para desfazer.'); });
+/* workshop */
+const PICON = {
+  monster: `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="8" y="6" width="44" height="9" rx="2" fill="currentColor" opacity=".55"/><path d="M15 15v4M45 15v4" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="24" r="9" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="45" cy="24" r="9" fill="#18161d" stroke="currentColor" stroke-width="2"/></svg>`,
+  pickup: `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="6" y="12" width="48" height="8" rx="2" fill="currentColor" opacity=".55"/><circle cx="15" cy="25" r="7" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="45" cy="25" r="7" fill="#18161d" stroke="currentColor" stroke-width="2"/></svg>`,
+  truck: `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="4" y="13" width="52" height="7" rx="2" fill="currentColor" opacity=".55"/><circle cx="12" cy="26" r="6" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="38" cy="26" r="6" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="51" cy="26" r="6" fill="#18161d" stroke="currentColor" stroke-width="2"/></svg>`,
+  jeep: `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="12" y="12" width="36" height="8" rx="2" fill="currentColor" opacity=".55"/><circle cx="19" cy="25" r="7" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="41" cy="25" r="7" fill="#18161d" stroke="currentColor" stroke-width="2"/></svg>`,
+  race: `<svg viewBox="0 0 60 34" aria-hidden="true"><path d="M4 22l8-5h36l8 5z" fill="currentColor" opacity=".55"/><circle cx="15" cy="26" r="5" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="45" cy="26" r="5" fill="#18161d" stroke="currentColor" stroke-width="2"/></svg>`,
+  tracks: `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="16" y="6" width="28" height="8" rx="2" fill="currentColor" opacity=".55"/><rect x="5" y="17" width="50" height="13" rx="6.5" fill="#18161d" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><circle cx="12" cy="23.5" r="3" fill="currentColor"/><circle cx="48" cy="23.5" r="3" fill="currentColor"/></svg>`};
+const BTYPE = {rosa: 'monster', tubarao: 'monster', pickup: 'pickup', bau: 'truck', basculante: 'dump', jeep: 'jeep', race: 'race', excavator: 'excavator'};
+const SHOP = [
+  {k: 'plat', t: 'Chassi', o: [['monster', 'Monster'], ['pickup', 'Caminhonete'], ['truck', 'Caminhão 6 rodas'], ['jeep', 'Jipe curto'], ['race', 'Corrida baixo'], ['tracks', 'Esteiras']], icon: v => PICON[v]},
+  {k: 'body', t: 'Carroceria', o: [['rosa', 'Monster rosa'], ['tubarao', 'Tubarão'], ['pickup', 'Caminhonete'], ['bau', 'Baú'], ['basculante', 'Basculante'], ['jeep', 'Jipe'], ['race', 'Corrida'], ['excavator', 'Escavadeira']], icon: v => MICON[BTYPE[v]](COLORS[shopCfg().col][1])},
+  {k: 'tire', t: 'Pneus', o: [['monster', 'Monster'], ['giant', 'Gigante'], ['offroad', 'Trilha'], ['truck', 'Caminhão'], ['street', 'Rua']], icon: v => ICON.tire(v === 'giant' ? 'monster' : v, TS[v][0])},
+  {k: 'grille', t: 'Grade', o: [['chrome', 'Cromada'], ['hex', 'Colmeia'], ['bars', 'Barras'], ['none', 'Sem grade']], icon: v => v === 'hex' ? ICON.grilleHex() : v === 'none' ? '<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="5" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-dasharray="3 3" stroke-width="2" opacity=".6"/></svg>' : v === 'bars' ? '<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="4" width="24" height="20" rx="2" fill="#111" stroke="#b9bcc2" stroke-width="2.5"/><path d="M7 10h20M7 14h20M7 18h20" stroke="#b9bcc2" stroke-width="2"/></svg>' : ICON.grille()},
+  {k: 'lights', t: 'Faróis', o: [['round', 'Redondos'], ['square', 'Quadrados']], icon: v => v === 'square' ? ICON.lightSq() : ICON.light()}];
+const TOGGLES = [['ledbar', 'Barra de LED', 'lightbar'], ['beacon', 'Giroflex', 'beacon'], ['exhaust', 'Escapamento', 'exhaust'], ['bull', 'Quebra-mato', 'bullbar']];
+const PAINTS = [['col', 'Cor da carroceria'], ['acc', 'Cor dos detalhes'], ['rim', 'Cor das rodas']];
+const shopCfg = () => cfg || MODELS[0].cfg;
+let shopOpen = false;
+function renderShop() {
+  const c = shopCfg(), noTires = c.plat === 'tracks';
+  let h = '';
+  for (const r of SHOP) {
+    const off = r.k === 'tire' && noTires;
+    h += `<div class="srow"><h2 id="sh-${r.k}">${r.t}${off ? ' <small>(as esteiras não usam pneus)</small>' : ''}</h2><div class="opts" role="group" aria-labelledby="sh-${r.k}">`
+      + r.o.map(([v, n]) => `<button class="opt${r.k === 'body' ? ' big' : ''}" data-k="${r.k}" data-v="${v}" aria-pressed="${c[r.k] === v}" ${off ? 'disabled' : ''}>${r.icon(v)}<span>${n}</span></button>`).join('') + '</div></div>';
+  }
+  h += '<div class="srow"><h2 id="sh-x">Extras</h2><div class="opts" role="group" aria-labelledby="sh-x">'
+    + TOGGLES.map(([k, n, ic]) => `<button class="opt" data-k="${k}" data-tog="1" aria-pressed="${!!c[k]}">${ICON[ic]()}<span>${n}</span></button>`).join('') + '</div></div>';
+  for (const [k, n] of PAINTS) h += `<div class="srow"><h2 id="sh-${k}">${n}</h2><div class="colors" role="group" aria-labelledby="sh-${k}">`
+    + COLORS.map((cc, i) => `<button class="sw" data-k="${k}" data-ci="${i}" style="background:${cc[1]}" aria-label="${cc[0]}" title="${cc[0]}" aria-pressed="${c[k] === i}"></button>`).join('') + '</div></div>';
+  const sc = $('shopRows').scrollTop;
+  $('shopRows').innerHTML = h; $('shopRows').scrollTop = sc;
+}
+$('shopRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+  const c = Object.assign({}, shopCfg()), k = b.dataset.k;
+  if (b.dataset.tog) c[k] = !c[k];
+  else if (b.dataset.ci != null) c[k] = +b.dataset.ci;
+  else { if (c[k] === b.dataset.v) return; c[k] = b.dataset.v; }
+  const hand = handEdits;
+  pushUndo(); compose(c); renderShop();
+  const row = SHOP.find(r => r.k === k), opt = row && row.o.find(o => o[0] === c[k]);
+  const what = opt ? row.t + ': ' + opt[1] : b.dataset.tog ? TOGGLES.find(t => t[0] === k)[1] + (c[k] ? ' ligado' : ' desligado') : PAINTS.find(p => p[0] === k)[1] + ': ' + COLORS[c[k]][0];
+  toast(hand ? what + ' · peças postas à mão saíram (Desfazer traz de volta)' : what);
+});
+function setShop(v) {
+  shopOpen = v; document.body.classList.toggle('shop-open', v);
+  $('shopBtn').setAttribute('aria-pressed', String(v));
+  if (v) { renderShop(); $('shopClose').focus(); } else $('shopBtn').focus();
+}
+$('shopBtn').addEventListener('click', () => setShop(!shopOpen));
+$('shopClose').addEventListener('click', () => setShop(false));
+$('clear').addEventListener('click', () => { pushUndo(); vox = new Uint8Array(NX*NY*NZ); parts = []; handEdits = true; changed(); toast('Mesa limpa. Dá para desfazer.'); });
 function updUndo() { document.querySelectorAll('[data-act=undo]').forEach(b => b.disabled = !undo.length); document.querySelectorAll('[data-act=redo]').forEach(b => b.disabled = !redo.length); }
 const doUndo = () => { if (!undo.length) return; redo.push(snap()); restore(undo.pop()); };
 const doRedo = () => { if (!redo.length) return; undo.push(snap()); restore(redo.pop()); };
@@ -1372,7 +1444,7 @@ $('dlg').addEventListener('click', e => {
   if (sv) { s[+sv.dataset.save] = {t: Date.now(), d: serialize()}; try { localStorage.setItem(SLOTKEY, JSON.stringify(s)); toast('Guardado na vaga ' + (+sv.dataset.save + 1)); } catch (err) { toast('Não deu para guardar'); } renderSlots(); }
   if (ld && s[+ld.dataset.load]) { pushUndo(); deserialize(s[+ld.dataset.load].d); $('dlg').classList.remove('open'); toast('Caminhão da vaga ' + (+ld.dataset.load + 1)); }
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') { $('dlg').classList.remove('open'); $('mdlg').classList.remove('open'); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('dlg').classList.contains('open') || $('mdlg').classList.contains('open')) { $('dlg').classList.remove('open'); $('mdlg').classList.remove('open'); } else if (shopOpen) setShop(false); } });
 
 /* ---------- start ---------- */
 let restored = false;
@@ -1387,7 +1459,8 @@ function resize() {
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
 }
 const narrow = () => innerWidth <= 760;
-function viewOff() { if (mode !== 'build') return [0, 0]; return narrow() ? [0, 284/Math.max(1, innerHeight)] : [294/Math.max(1, innerWidth), 0]; }
+const SHOPW = 332;
+function viewOff() { if (mode !== 'build') return [0, 0]; return narrow() ? [0, 284/Math.max(1, innerHeight)] : [(294 - (shopOpen ? SHOPW : 0))/Math.max(1, innerWidth), 0]; }
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last)/1000); last = now;
@@ -1407,7 +1480,7 @@ function frame(now) {
     d.camPos = d.camPos ? add(d.camPos, scl(sub(want, d.camPos), Math.min(1, dt*3.5))) : want;
     cam.eye = d.camPos; cam.target = [d.x, d.y + 9, d.z];
   } else {
-    const W = innerWidth, H = innerHeight, sw = narrow() ? 0 : 294, sh = narrow() ? 284 : 0;
+    const W = innerWidth, H = innerHeight, sw = narrow() ? 0 : 294 + (shopOpen ? SHOPW : 0), sh = narrow() ? 284 : 0;
     const vf = 2*Math.atan(Math.tan(FOV/2)*(H - sh)/H), hf = 2*Math.atan(Math.tan(FOV/2)*aspect*(W - sw)/W);
     const R = 29, fit = R/Math.sin(Math.min(vf, hf)/2)*(narrow() ? 0.95 : 0.82);
     const dist = fit*cam.zoom, cp = Math.cos(cam.pitch);
