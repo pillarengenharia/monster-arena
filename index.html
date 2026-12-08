@@ -61,7 +61,7 @@ button svg{width:18px;height:18px;flex:none}
 .sw[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px;background:inherit}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .row button{flex:1 1 auto}
-.tools button{flex:1}
+.tools button{flex:1;padding:0 6px}
 .hint{font-size:12px;color:var(--muted);margin:0}
 .shop{position:fixed;right:12px;top:70px;bottom:12px;width:320px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;display:none;flex-direction:column;gap:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:2}
 body.shop-open .shop{display:flex}
@@ -69,6 +69,10 @@ body.shop-open .shop{display:flex}
 .shop-head h3{flex:1;margin:0;font:400 20px/1 Bungee,Impact,sans-serif;color:var(--yel)}
 .shop-head button{min-height:38px}
 .shop-rows{overflow:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:4px;flex:1}
+.stabs{display:flex;gap:4px;flex-wrap:wrap;position:sticky;top:0;z-index:1;background:#1a1326;padding-bottom:6px}
+.shop-rows>*{flex:none}
+.stabs button{flex:1;min-height:34px;padding:0 4px;font-size:12.5px;border-radius:999px}
+.stabs button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
 .srow h2{font:700 12px/1 system-ui,sans-serif;color:var(--muted);margin:0 0 7px}
 .srow h2 small{font-weight:400}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -130,11 +134,13 @@ body.arena .tray,body.arena .build-only{display:none!important}
   .pedal{width:66px}.pedal.brake{height:94px}.pedal.gas{height:128px}
   .wheel-tip{display:none}
   .hud{top:62px}
-  .shop{left:0;right:0;top:auto;bottom:0;width:auto;height:284px;border-radius:18px 18px 0 0;padding:10px 10px max(10px,env(safe-area-inset-bottom));gap:6px}
+  .shop{left:0;right:0;top:auto;bottom:0;width:auto;height:340px;border-radius:18px 18px 0 0;padding:10px 10px max(10px,env(safe-area-inset-bottom));gap:6px}
   body.shop-open .tray{display:none}
   .shop .hint{display:none}
   .shop-head h3{font-size:17px}
   .shop-rows{gap:8px}
+  .stabs{flex-wrap:nowrap;overflow-x:auto}
+  .stabs button{flex:none;min-height:32px}
   .srow h2{margin-bottom:5px}
   .opts{display:flex;overflow-x:auto;gap:6px}
   .opt{flex:0 0 76px;min-height:58px}
@@ -161,6 +167,7 @@ body.arena .tray,body.arena .build-only{display:none!important}
   <div class="row tools" role="group" aria-label="Ferramenta">
     <button data-tool="put" aria-pressed="true">Colocar</button>
     <button data-tool="paint" aria-pressed="false">Pintar</button>
+    <button data-tool="fill" aria-pressed="false">Balde</button>
     <button data-tool="erase" aria-pressed="false">Apagar</button>
   </div>
   <div>
@@ -183,12 +190,12 @@ body.arena .tray,body.arena .build-only{display:none!important}
     <button id="clear">Limpar</button>
     <button id="garage">Salvar / abrir</button>
   </div>
-  <p class="hint">Toque para colocar. Arraste para girar a câmera, pinça ou rolagem para zoom. Botão direito do mouse apaga. Tecla R gira a peça e muda o lado da rampa.</p>
+  <p class="hint">Toque para colocar. Pintar muda um bloco; Balde pinta de uma vez toda a parte da mesma cor. Arraste para girar a câmera, pinça ou rolagem para zoom. Botão direito do mouse apaga. Tecla R gira a peça e muda o lado da rampa.</p>
 </aside>
 
 <aside class="shop build-only" id="shop" aria-labelledby="shopT">
   <div class="shop-head"><h3 id="shopT">Oficina</h3><button id="shopClose">Fechar</button></div>
-  <p class="hint">Misture tudo: qualquer carroceria, em qualquer chassi, com qualquer pneu. Dá para desfazer.</p>
+  <p class="hint">Misture tudo: qualquer carroceria, chassi, pneu e roda. Dá para desfazer.</p>
   <div class="shop-rows" id="shopRows"></div>
 </aside>
 
@@ -259,11 +266,12 @@ const COLORS = [
   ['Amarelo', '#f2cd37'], ['Lima', '#a5ca18'], ['Verde', '#237841'], ['Turquesa', '#00a3a3'],
   ['Azul', '#0055bf'], ['Lilás', '#9b6fc0'], ['Marrom', '#6b3a1e'], ['Bege', '#e4cd9e'],
   ['Branco', '#f2f2f2'], ['Cinza claro', '#a0a5a9'], ['Cinza escuro', '#55585e'], ['Preto', '#1f2126'],
-  ['Vinho', '#7a1f3d'], ['Verde neon', '#3ee81f'], ['Dourado', '#d4a52a'], ['Cromado', '#c9ccd2']];
+  ['Vinho', '#7a1f3d'], ['Verde neon', '#3ee81f'], ['Dourado', '#d4a52a'], ['Cromado', '#c9ccd2'],
+  ['Azul claro', '#5cb3ea'], ['Roxo', '#5b2d8e'], ['Azul marinho', '#1d2b5e'], ['Verde militar', '#4f5b2e'], ['Areia', '#c8a874'], ['Cobre', '#b8693d']];
 const hex = h => [1, 3, 5].map(o => parseInt(h.substr(o, 2), 16) / 255);
 const PAL = COLORS.map(c => hex(c[1]));
 const CI = n => COLORS.findIndex(c => c[0] === n);
-const METAL = new Set([CI('Dourado'), CI('Cromado')]);
+const METAL = new Set([CI('Dourado'), CI('Cromado'), CI('Cobre')]);
 const matOf = ci => METAL.has(ci) ? 1 : 0;
 const STEEL = [0.66, 0.67, 0.71], DARK = [0.14, 0.13, 0.16], BLACK = [0.05, 0.05, 0.06], LAMP = [1.0, 0.96, 0.84], RED = [1.0, 0.1, 0.06], RUB = [0.12, 0.115, 0.13], RUB2 = [0.16, 0.155, 0.17], AMBER = [1.0, 0.62, 0.12];
 const FACES = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
@@ -277,9 +285,13 @@ const PIECES = [
   {id: 'glass', name: 'Vidro', cat: 'blocos', kind: 'glass', size: [1,1,1]},
   {id: 'tire', name: 'Pneu monster', cat: 'rodas', kind: 'part', t: 'tire', st: 'monster', size: [8,8,4], ground: true},
   {id: 'tireXL', name: 'Pneu gigante', cat: 'rodas', kind: 'part', t: 'tire', st: 'monster', size: [10,10,5], ground: true},
+  {id: 'tireBig', name: 'Pneu pé-grande', cat: 'rodas', kind: 'part', t: 'tire', st: 'bigfoot', size: [12,12,6], ground: true},
   {id: 'tireOff', name: 'Pneu trilha', cat: 'rodas', kind: 'part', t: 'tire', st: 'offroad', size: [7,7,3], ground: true},
+  {id: 'tireTractor', name: 'Pneu trator', cat: 'rodas', kind: 'part', t: 'tire', st: 'tractor', size: [9,9,4], ground: true},
+  {id: 'tireSand', name: 'Pneu de areia', cat: 'rodas', kind: 'part', t: 'tire', st: 'sand', size: [8,8,4], ground: true},
   {id: 'tireTruck', name: 'Pneu caminhão', cat: 'rodas', kind: 'part', t: 'tire', st: 'truck', size: [6,6,3], ground: true},
   {id: 'tireStreet', name: 'Pneu de rua', cat: 'rodas', kind: 'part', t: 'tire', st: 'street', size: [6,6,2], ground: true},
+  {id: 'tireSlick', name: 'Pneu slick', cat: 'rodas', kind: 'part', t: 'tire', st: 'slick', size: [7,7,4], ground: true},
   {id: 'track', name: 'Esteira', cat: 'rodas', kind: 'part', t: 'track', size: [14,4,3], ground: true},
   {id: 'spring', name: 'Suspensão', cat: 'rodas', kind: 'part', t: 'spring', size: [1,3,1]},
   {id: 'light', name: 'Farol redondo', cat: 'luzes', kind: 'part', t: 'light', size: [1,1,1], faced: true},
@@ -290,9 +302,22 @@ const PIECES = [
   {id: 'beacon', name: 'Giroflex', cat: 'luzes', kind: 'part', t: 'beacon', size: [1,1,1]},
   {id: 'grille', name: 'Grade cromada', cat: 'frente', kind: 'part', t: 'grille', size: [1,1,1], faced: true},
   {id: 'grilleHex', name: 'Grade colmeia', cat: 'frente', kind: 'part', t: 'grilleHex', size: [1,1,1], faced: true},
+  {id: 'grilleH', name: 'Grade de barras', cat: 'frente', kind: 'part', t: 'grilleH', size: [1,1,1], faced: true},
+  {id: 'grilleMesh', name: 'Grade tela', cat: 'frente', kind: 'part', t: 'grilleMesh', size: [1,1,1], faced: true},
+  {id: 'grilleTeeth', name: 'Grade dentes', cat: 'frente', kind: 'part', t: 'grilleTeeth', size: [1,1,1], faced: true},
   {id: 'bullbar', name: 'Quebra-mato', cat: 'frente', kind: 'part', t: 'bullbar', size: [1,2,4], faced: true},
-  {id: 'exhaust', name: 'Escape', cat: 'extras', kind: 'part', t: 'exhaust', size: [1,4,1]},
-  {id: 'bucket', name: 'Caçamba', cat: 'extras', kind: 'part', t: 'bucket', size: [2,2,3], faced: true}];
+  {id: 'exhaust', name: 'Chaminé', cat: 'escapes', kind: 'part', t: 'exhaust', size: [1,4,1]},
+  {id: 'exhTall', name: 'Chaminé alta', cat: 'escapes', kind: 'part', t: 'exhaust', size: [1,6,1]},
+  {id: 'exhSide', name: 'Escape lateral', cat: 'escapes', kind: 'part', t: 'exhSide', size: [5,1,1]},
+  {id: 'zoomie', name: 'Escape curvo', cat: 'escapes', kind: 'part', t: 'zoomie', size: [1,1,1]},
+  {id: 'ladder', name: 'Escada em pé', cat: 'laterais', kind: 'part', t: 'ladder', size: [1,5,2], faced: true},
+  {id: 'ladderRoof', name: 'Escada deitada', cat: 'laterais', kind: 'part', t: 'ladder', size: [8,1,2], faced: true},
+  {id: 'step', name: 'Estribo', cat: 'laterais', kind: 'part', t: 'step', size: [5,1,1]},
+  {id: 'nerf', name: 'Tubo lateral', cat: 'laterais', kind: 'part', t: 'nerf', size: [6,1,1]},
+  {id: 'bucket', name: 'Caçamba', cat: 'carga', kind: 'part', t: 'bucket', size: [2,2,3], faced: true},
+  {id: 'tank', name: 'Tanque', cat: 'carga', kind: 'part', t: 'tank', size: [14,6,6]},
+  {id: 'drum', name: 'Betoneira', cat: 'carga', kind: 'part', t: 'drum', size: [12,8,8]},
+  {id: 'hook', name: 'Gancho', cat: 'carga', kind: 'part', t: 'hook', size: [1,4,1]}];
 const PIECE = Object.fromEntries(PIECES.map(p => [p.id, p]));
 
 
@@ -364,7 +389,6 @@ function helix(g, base, R, r, h, turns, col, m) {
     quadN(g, [a[0], b[0], c[0], d[0]], [a[1], b[1], c[1], d[1]], col, m);
   }
 }
-/* tyres centred on the origin, axle along Z; style: monster, offroad, truck, street */
 function annulus(g, c, A, r0, r1, seg, col, m) {
   const [U, V] = basis(A);
   for (let k = 0; k < seg; k++) {
@@ -373,11 +397,13 @@ function annulus(g, c, A, r0, r1, seg, col, m) {
     quad(g, [add(c, scl(d0, r0)), add(c, scl(d1, r0)), add(c, scl(d1, r1)), add(c, scl(d0, r1))], A, col, m);
   }
 }
-function tireGeo(D, W, rimCol, S = 56, style = 'monster', rimMat = 8) {
-  const g = mk();
-  const LUG = (style === 'street' ? 0 : style === 'truck' ? 0.16 : style === 'offroad' ? 0.24 : 0.3) * D / 8;
-  const RO = D/2 - LUG - (style === 'street' ? 0.02 : 0);
-  const RI = RO * (style === 'street' ? 0.72 : style === 'truck' ? 0.66 : style === 'offroad' ? 0.62 : 0.6);
+/* tyres centred on the origin, axle along Z; tread style and wheel (rim) style are separate */
+const RIMDEF = {monster: 'dish', offroad: 'beadlock', truck: 'disc', street: 'spokes', bigfoot: 'classic', tractor: 'disc', sand: 'beadlock', slick: 'star'};
+const TREAD = {street: [0, 0.72], slick: [0, 0.64], truck: [0.16, 0.66], offroad: [0.24, 0.62], monster: [0.3, 0.6], bigfoot: [0.2, 0.55], tractor: [0.36, 0.56], sand: [0.28, 0.6]};
+function tireGeo(D, W, rimCol, S = 56, style = 'monster', rimMat = 8, rs) {
+  const g = mk(); rs = rs || RIMDEF[style] || 'dish';
+  const [lugK, riK] = TREAD[style] || TREAD.monster, smooth = lugK === 0;
+  const LUG = lugK * D / 8, RO = D/2 - LUG - (smooth ? 0.02 : 0), RI = RO * riK;
   const kk = RO / 2, h = RO - RI, o = W/2, i = -W/2;
   const c = Math.min(0.36*kk, 0.45*h, 0.22*W), b = 0.06*Math.min(kk, W);
   const pr = [[RI, o - c*0.28], [RI + h*0.08, o + b*0.3], [RI + h*0.3, o + b], [RO - c*1.1, o + b*0.8], [RO - c*0.45, o - b*0.3],
@@ -407,43 +433,96 @@ function tireGeo(D, W, rimCol, S = 56, style = 'monster', rimMat = 8) {
       if (half) pbox(th, RO-0.05, RO+LUG, tw, i+0.1*sk, -0.06*sk); else pbox(th, RO-0.05, RO+LUG, tw, 0.06*sk, o-0.1*sk);
       if (half) pbox(th, RO-0.52*sk, RO-0.02*sk, tw*0.85, i-0.06*sk, i+0.32*sk); else pbox(th, RO-0.52*sk, RO-0.02*sk, tw*0.85, o-0.32*sk, o+0.06*sk);
     }
+  } else if (style === 'bigfoot' || style === 'tractor') {
+    /* chevron lugs: each lug runs from the centre line out to the shoulder, swept back into a V */
+    const tr = style === 'tractor', NL = Math.round(D * (tr ? 1.25 : 1.7)), pitch = 2*Math.PI/NL, segs = tr ? 4 : 3, skew = tr ? 0.3 : 0.14;
+    const half = o - 0.08*sk, tw = RO*pitch*(tr ? 0.2 : 0.24);
+    for (let q = 0; q < NL; q++) for (const sd of [1, -1]) {
+      const th0 = q*pitch + (tr && sd < 0 ? pitch/2 : 0);
+      for (let k = 0; k < segs; k++) {
+        const za = k*half/segs, zb = (k+1)*half/segs, th = th0 + k*pitch*skew;
+        if (sd > 0) pbox(th, RO-0.05, RO+LUG, tw, za + 0.02, zb); else pbox(th, RO-0.05, RO+LUG, tw, -zb, -za - 0.02);
+      }
+      const th = th0 + segs*pitch*skew*0.95;
+      if (sd > 0) pbox(th, RO-0.5*sk, RO-0.02*sk, tw*0.9, o-0.3*sk, o+0.06*sk); else pbox(th, RO-0.5*sk, RO-0.02*sk, tw*0.9, i-0.06*sk, i+0.3*sk);
+    }
+  } else if (style === 'sand') {
+    const NL = Math.round(D * 1.1), pitch = 2*Math.PI/NL;
+    for (let q = 0; q < NL; q++) pbox(q*pitch, RO-0.05, RO+LUG, RO*pitch*0.11, i + c*0.6, o - c*0.6);
   } else if (style === 'truck') {
     const NL = Math.round(D * 4), pitch = 2*Math.PI/NL, wz = (W - 2*c) / 3;
     for (let q = 0; q < NL; q++) for (let r = 0; r < 3; r++) {
       const z0 = -W/2 + c + r*wz + 0.05, th = q*pitch + (r === 1 ? pitch/2 : 0);
       pbox(th, RO-0.05, RO+LUG, RO*pitch*0.36, z0, z0 + wz - 0.1);
     }
-  } else {
+  } else if (style === 'street') {
     for (const zz of [-W*0.18, W*0.18]) cyl(g, [0, 0, zz - 0.04], [0,0,1], RO + 0.006, 0.08, S, [0.05, 0.05, 0.06], 2, false, false);
   }
-  /* rims */
+  /* raised white letters ring on the sidewall */
+  if (style === 'slick' || style === 'bigfoot') for (const s of [1, -1]) annulus(g, [0, 0, s*(o + b + 0.012)], [0, 0, s], RI + h*0.22, RI + h*0.36, S, [0.9, 0.9, 0.86], 8);
+  /* wheels */
   const rec = Math.min(0.2*sk, 0.18*W), dz = o - rec;
   cyl(g, [0,0,-dz], [0,0,1], RI + 0.02, 2*dz, 32, rimCol, rimMat, false, false);
   const dark = rimCol.map(v => v*0.8);
   for (const s of [1, -1]) {
     const Z = [0, 0, s];
-    if (style === 'monster') {
+    if (rs === 'dish') {
       disc(g, [0,0,s*dz], Z, RI + 0.02, 32, rimCol, rimMat);
       for (let q = 0; q < 6; q++) { const th = q*Math.PI/3, cs = Math.cos(th), sn = Math.sin(th); fbox(g, [0,0,s*dz], [cs, sn, 0], [-sn, cs, 0], Z, RI*0.36, RI*0.95, -0.09*sk, 0.09*sk, 0, 0.1*sk, dark, rimMat); }
       for (let q = 0; q < 5; q++) { const th = q*2*Math.PI/5, x = RI*0.2*Math.cos(th), y = RI*0.2*Math.sin(th); box(g, x - 0.07*sk, x + 0.07*sk, y - 0.07*sk, y + 0.07*sk, s > 0 ? o - 0.06*sk : -(o + 0.02*sk), s > 0 ? o + 0.02*sk : -(o - 0.06*sk), DARK, 1); }
-    } else if (style === 'offroad') {
+    } else if (rs === 'beadlock') {
       disc(g, [0,0,s*dz], Z, RI + 0.02, 32, rimCol, rimMat);
       annulus(g, [0, 0, s*(dz + 0.03)], Z, RI*0.8, RI + 0.03, 32, [0.08, 0.08, 0.09], 1);
       for (let q = 0; q < 12; q++) { const th = q*Math.PI/6, x = RI*0.9*Math.cos(th), y = RI*0.9*Math.sin(th), e = 0.05*sk; box(g, x - e, x + e, y - e, y + e, s > 0 ? dz + 0.02 : -(dz + 0.12), s > 0 ? dz + 0.12 : -(dz + 0.02), STEEL, 1); }
-    } else if (style === 'truck') {
+    } else if (rs === 'disc') {
       disc(g, [0,0,s*dz], Z, RI + 0.02, 32, rimCol, rimMat);
       for (let q = 0; q < 8; q++) { const th = q*Math.PI/4; disc(g, [RI*0.62*Math.cos(th), RI*0.62*Math.sin(th), s*(dz + 0.005)], Z, RI*0.12, 10, BLACK, 7); }
       for (let q = 0; q < 8; q++) { const th = q*Math.PI/4 + 0.2, x = RI*0.3*Math.cos(th), y = RI*0.3*Math.sin(th), e = 0.045*sk; box(g, x - e, x + e, y - e, y + e, s > 0 ? o - 0.05*sk : -(o + 0.04*sk), s > 0 ? o + 0.04*sk : -(o - 0.05*sk), STEEL, 1); }
-    } else {
+    } else if (rs === 'spokes') {
       disc(g, [0,0,s*(dz - 0.06)], Z, RI + 0.02, 32, DARK, 1);
       for (let q = 0; q < 10; q++) { const th = q*Math.PI/5, cs = Math.cos(th), sn = Math.sin(th); fbox(g, [0,0,s*(dz - 0.06)], [cs, sn, 0], [-sn, cs, 0], Z, RI*0.22, RI*0.9, -0.07*sk, 0.07*sk, 0, 0.12, STEEL, 1); }
       annulus(g, [0, 0, s*(dz + 0.01)], Z, RI*0.86, RI + 0.03, 32, rimCol, rimMat);
       disc(g, [0, 0, s*(dz + 0.04)], Z, RI*0.24, 16, rimCol, rimMat, 0.04);
+    } else if (rs === 'star') {
+      disc(g, [0,0,s*(dz - 0.06)], Z, RI + 0.02, 32, DARK, 1);
+      for (let q = 0; q < 5; q++) { const th = q*2*Math.PI/5 + Math.PI/2, cs = Math.cos(th), sn = Math.sin(th); fbox(g, [0,0,s*(dz - 0.06)], [cs, sn, 0], [-sn, cs, 0], Z, RI*0.18, RI*0.9, -RI*0.12, RI*0.12, 0, 0.13, rimCol, rimMat); }
+      annulus(g, [0, 0, s*(dz + 0.01)], Z, RI*0.86, RI + 0.03, 32, rimCol, rimMat);
+      disc(g, [0, 0, s*(dz + 0.05)], Z, RI*0.26, 16, rimCol, rimMat, 0.05);
+      for (let q = 0; q < 5; q++) { const th = q*2*Math.PI/5 + Math.PI/2 + Math.PI/5; disc(g, [RI*0.17*Math.cos(th), RI*0.17*Math.sin(th), s*(dz + 0.07)], Z, RI*0.035, 8, STEEL, 1); }
+    } else if (rs === 'classic') {
+      disc(g, [0,0,s*dz], Z, RI + 0.02, 32, rimCol, rimMat);
+      annulus(g, [0, 0, s*(dz + 0.012)], Z, RI*0.82, RI + 0.03, 32, STEEL, 1);
+      for (let q = 0; q < 6; q++) { const th = q*Math.PI/3 + Math.PI/6; disc(g, [RI*0.64*Math.cos(th), RI*0.64*Math.sin(th), s*(dz + 0.006)], Z, RI*0.09, 10, BLACK, 7); }
+      disc(g, [0, 0, s*(dz + 0.02)], Z, RI*0.44, 24, STEEL, 1, 0.24*sk);
+    } else if (rs === 'turbine') {
+      disc(g, [0,0,s*(dz - 0.08)], Z, RI + 0.02, 32, DARK, 1);
+      for (let q = 0; q < 12; q++) {
+        const th = q*Math.PI/6, R0 = [Math.cos(th), Math.sin(th), 0], T0 = [-Math.sin(th), Math.cos(th), 0];
+        const Ub = norm(add(scl(T0, 0.8), scl(Z, 0.6))), Vb = norm(cross(R0, Ub));
+        fbox(g, [0, 0, s*(dz - 0.03)], R0, Ub, Vb, RI*0.22, RI*0.9, -RI*0.11, RI*0.11, -0.025, 0.025, rimCol, rimMat);
+      }
+      annulus(g, [0, 0, s*(dz + 0.01)], Z, RI*0.88, RI + 0.03, 32, rimCol, rimMat);
+      disc(g, [0, 0, s*(dz + 0.03)], Z, RI*0.22, 16, STEEL, 1, 0.07);
     }
   }
-  if (style !== 'street') cyl(g, [0,0,-(o - 0.08*sk)], [0,0,1], RI*(style === 'truck' ? 0.42 : 0.36), 2*(o - 0.08*sk), 20, STEEL, 1, true, true);
+  if (rs === 'dish' || rs === 'beadlock' || rs === 'disc') cyl(g, [0,0,-(o - 0.08*sk)], [0,0,1], RI*(rs === 'disc' ? 0.42 : 0.36), 2*(o - 0.08*sk), 20, STEEL, 1, true, true);
   return g;
 }
+/* solid of revolution along axis A from base; prof is [[t, r], ...]; colFn(t, angle) picks the colour */
+function lathe(g, base, A, prof, seg, colFn, m) {
+  const [U, V] = basis(A);
+  for (let k = 0; k < prof.length - 1; k++) {
+    const [t0, r0] = prof[k], [t1, r1] = prof[k+1];
+    const dt = t1 - t0, dr = r1 - r0, l = Math.hypot(dt, dr) || 1, na = -dr/l, nr = dt/l;
+    for (let s = 0; s < seg; s++) {
+      const a0 = 2*Math.PI*s/seg, a1 = 2*Math.PI*(s+1)/seg;
+      const d0 = add(scl(U, Math.cos(a0)), scl(V, Math.sin(a0))), d1 = add(scl(U, Math.cos(a1)), scl(V, Math.sin(a1)));
+      const P = (t, r, d) => add(add(base, scl(A, t)), scl(d, r)), N = d => norm(add(scl(A, na), scl(d, nr)));
+      quadN(g, [P(t0, r0, d0), P(t0, r0, d1), P(t1, r1, d1), P(t1, r1, d0)], [N(d0), N(d1), N(d1), N(d0)], colFn((t0 + t1)/2, (a0 + a1)/2), m);
+    }
+  }
+}
+const seg3 = (g, a, b, r, col, m) => { const d = sub(b, a), l = Math.hypot(d[0], d[1], d[2]); if (l > 1e-4) cyl(g, a, scl(d, 1/l), r, l, 8, col, m, false, false); };
 /* tracked undercarriage (esteira), static, length along X */
 function trackGeo(g, p, col, mtl) {
   const L = p.s[0], H = p.s[1], W = p.s[2], R = H/2, x0 = p.x + R, x1 = p.x + L - R, yc = p.y + R, z0 = p.z + 0.05, z1 = p.z + W - 0.05;
@@ -542,8 +621,8 @@ function buildBody() {
     const col = PAL[p.c], pm = matOf(p.c), sm = pm === 1 ? 1 : 8, c = [p.x + p.s[0]/2, p.y + p.s[1]/2, p.z + p.s[2]/2];
     const F = p.f || [-1, 0, 0], [U, V] = basis(F);
     if (p.t === 'tire') {
-      const st = p.st || 'monster', key = [p.s[0], p.s[2], p.c, st].join('_');
-      if (!tireCache.has(key)) tireCache.set(key, upload(tireGeo(p.s[0], p.s[2], col, 56, st, sm)));
+      const st = p.st || 'monster', key = [p.s[0], p.s[2], p.c, st, p.rs || ''].join('_');
+      if (!tireCache.has(key)) tireCache.set(key, upload(tireGeo(p.s[0], p.s[2], col, 56, st, sm, p.rs)));
       tires.push({c, r: p.s[0]/2, mesh: tireCache.get(key)});
       feet.push([c[0], c[1] - p.s[0]/2]);
       const toward = c[2] < NZ/2 ? 1 : -1, len = Math.abs(NZ/2 - c[2]);
@@ -589,14 +668,22 @@ function buildBody() {
       box(g, p.x+0.18, p.x+0.82, p.y, p.y+0.24, p.z+0.18, p.z+0.82, DARK, 1);
       cyl(g, [p.x+0.5, p.y+0.24, p.z+0.5], [0,1,0], 0.3, 0.42, 16, AMBER, 4, false, false);
       disc(g, [p.x+0.5, p.y+0.66, p.z+0.5], [0,1,0], 0.3, 16, AMBER, 4, 0.14);
-    } else if (p.t === 'grille' || p.t === 'grilleHex') {
+    } else if (p.t === 'grille' || p.t === 'grilleHex' || p.t === 'grilleH' || p.t === 'grilleMesh' || p.t === 'grilleTeeth') {
       fbox(g, c, F, U, V, -0.5, 0.4, -0.5, 0.5, -0.5, 0.5, col, pm);
       fbox(g, c, F, U, V, 0.38, 0.42, -0.4, 0.4, -0.4, 0.4, BLACK, 7);
-      fbox(g, c, F, U, V, 0.4, 0.5, 0.4, 0.5, -0.5, 0.5, STEEL, 1);
-      fbox(g, c, F, U, V, 0.4, 0.5, -0.5, -0.4, -0.5, 0.5, STEEL, 1);
-      fbox(g, c, F, U, V, 0.4, 0.5, -0.4, 0.4, 0.4, 0.5, STEEL, 1);
-      fbox(g, c, F, U, V, 0.4, 0.5, -0.4, 0.4, -0.5, -0.4, STEEL, 1);
+      const fr = p.t === 'grilleTeeth' ? col : STEEL, fm = p.t === 'grilleTeeth' ? pm : 1;
+      fbox(g, c, F, U, V, 0.4, 0.5, 0.4, 0.5, -0.5, 0.5, fr, fm);
+      fbox(g, c, F, U, V, 0.4, 0.5, -0.5, -0.4, -0.5, 0.5, fr, fm);
+      fbox(g, c, F, U, V, 0.4, 0.5, -0.4, 0.4, 0.4, 0.5, fr, fm);
+      fbox(g, c, F, U, V, 0.4, 0.5, -0.4, 0.4, -0.5, -0.4, fr, fm);
       if (p.t === 'grille') for (const vv of [-0.2, 0, 0.2]) fbox(g, c, F, U, V, 0.4, 0.49, -0.4, 0.4, vv - 0.03, vv + 0.03, STEEL, 1);
+      else if (p.t === 'grilleH') for (const u of [-0.24, 0, 0.24]) fbox(g, c, F, U, V, 0.4, 0.49, u - 0.05, u + 0.05, -0.4, 0.4, STEEL, 1);
+      else if (p.t === 'grilleMesh') for (const a of [-0.27, -0.09, 0.09, 0.27]) { fbox(g, c, F, U, V, 0.4, 0.46, a - 0.025, a + 0.025, -0.4, 0.4, [0.4, 0.4, 0.44], 1); fbox(g, c, F, U, V, 0.4, 0.46, -0.4, 0.4, a - 0.025, a + 0.025, [0.4, 0.4, 0.44], 1); }
+      else if (p.t === 'grilleTeeth') {
+        const P = (f, u, v) => add(add(add(c, scl(F, f)), scl(U, u)), scl(V, v)), WT = [0.95, 0.94, 0.9];
+        for (const v of [-0.26, 0, 0.26]) triF(g, P(0.44, 0.4, v - 0.13), P(0.44, 0.4, v + 0.13), P(0.44, 0.0, v), F, WT, 8);
+        for (const v of [-0.13, 0.13]) triF(g, P(0.44, -0.4, v - 0.13), P(0.44, -0.4, v + 0.13), P(0.44, -0.06, v), F, WT, 8);
+      }
       else for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) { const u = -0.3 + r*0.2, v = -0.32 + q*0.2 + (r % 2 ? 0.1 : 0); if (v > 0.34) continue; fbox(g, c, F, U, V, 0.4, 0.47, u - 0.065, u + 0.065, v - 0.065, v + 0.065, [0.32, 0.32, 0.35], 1); }
     } else if (p.t === 'bullbar') {
       const o = add(c, scl(F, 0.15));
@@ -611,12 +698,66 @@ function buildBody() {
       for (const s of [-1, 1]) fbox(g, c, F, U, V, -1, 0.55, -1, 0.35, s > 0 ? 1.36 : -1.5, s > 0 ? 1.5 : -1.36, col, sm);
       for (const v of [-1.1, -0.37, 0.37, 1.1]) fbox(g, c, F, U, V, 0.9, 1.15, -1, -0.86, v - 0.15, v + 0.15, STEEL, 1);
       cyl(g, add(add(c, scl(F, -0.75)), add(scl(U, 0.85), scl(V, -1.5))), V, 0.16, 3, 10, STEEL, 1, true, true);
+    } else if (p.t === 'ladder') {
+      /* rails along the longest side, rungs across the second one, thin along the third */
+      const s = p.s, ax = s.indexOf(Math.max(...s)), rest = [0, 1, 2].filter(a => a !== ax).sort((a, b) => s[b] - s[a]), wa = rest[0], ta = rest[1];
+      const E = a => [0, 1, 2].map(k => k === a ? 1 : 0), o = [p.x, p.y, p.z], mid = s[ta]/2;
+      for (const sd of [0.16, s[wa] - 0.16]) fbox(g, o, E(ax), E(wa), E(ta), 0.05, s[ax] - 0.05, sd - 0.09, sd + 0.09, mid - 0.09, mid + 0.09, col, sm);
+      for (let t = 0.5; t < s[ax] - 0.2; t += 0.5) cyl(g, add(add(add(o, scl(E(ax), t)), scl(E(ta), mid)), scl(E(wa), 0.2)), E(wa), 0.055, s[wa] - 0.4, 8, col, sm, false, false);
+    } else if (p.t === 'step') {
+      const L = p.s[0], inner = p.z + 0.5 < NZ/2;
+      box(g, p.x + 0.1, p.x + L - 0.1, p.y + 0.5, p.y + 0.72, p.z + 0.04, p.z + 0.96, col, sm);
+      for (let t = p.x + 0.35; t < p.x + L - 0.2; t += 0.45) box(g, t - 0.08, t + 0.08, p.y + 0.72, p.y + 0.8, p.z + 0.15, p.z + 0.85, DARK, 7);
+      for (const t of [p.x + 0.7, p.x + L - 0.7]) box(g, t - 0.12, t + 0.12, p.y + 0.15, p.y + 0.5, inner ? p.z + 0.55 : p.z, inner ? p.z + 1 : p.z + 0.45, DARK, 1);
+    } else if (p.t === 'nerf') {
+      const L = p.s[0], y = p.y + 0.45, zc = p.z + 0.5, tz = zc < NZ/2 ? 1 : -1;
+      cyl(g, [p.x + 0.55, y, zc], [1, 0, 0], 0.2, L - 1.1, 14, col, sm, true, true);
+      for (const t of [p.x + 0.55, p.x + L - 0.55]) cyl(g, [t, y, zc], [0, 0, tz], 0.19, 0.55, 12, col, sm, true, false);
+      for (const t of [p.x + L*0.33, p.x + L*0.67]) box(g, t - 0.35, t + 0.35, y + 0.12, y + 0.25, zc - 0.2, zc + 0.2, BLACK, 7);
+    } else if (p.t === 'exhSide') {
+      const L = p.s[0], y = p.y + 0.5, zc = p.z + 0.5, tz = zc < NZ/2 ? 1 : -1;
+      cyl(g, [p.x + 0.4, y, zc], [1, 0, 0], 0.26, L - 0.6, 16, STEEL, 1, false, false);
+      if (L > 2.6) { cyl(g, [p.x + 0.9, y, zc], [1, 0, 0], 0.33, L - 2.2, 16, col, sm, true, true); for (let t = p.x + 1.2; t < p.x + L - 1.4; t += 0.4) disc(g, [t, y + 0.06, zc - tz*0.332], [0, 0, -tz], 0.07, 8, BLACK, 7); }
+      cyl(g, [p.x + L - 0.25, y, zc], [1, 0, 0], 0.31, 0.22, 16, STEEL, 1, false, false);
+      disc(g, [p.x + L - 0.02, y, zc], [1, 0, 0], 0.25, 16, BLACK, 7);
+      cyl(g, [p.x + 0.4, y, zc], [0, 0, tz], 0.26, 0.6, 12, STEEL, 1, true, false);
+    } else if (p.t === 'zoomie') {
+      const b = [p.x + 0.5, p.y, p.z + 0.5], oz = p.z + 0.5 < NZ/2 ? -1 : 1, s0 = add(b, [0, 0.42, 0]), d = norm([0.75, 0.55, 0.3*oz]);
+      box(g, p.x + 0.2, p.x + 0.8, p.y, p.y + 0.14, p.z + 0.2, p.z + 0.8, STEEL, 1);
+      cyl(g, add(b, [0, 0.1, 0]), [0, 1, 0], 0.17, 0.34, 10, STEEL, 1, false, false);
+      cyl(g, s0, d, 0.19, 0.72, 10, STEEL, 1, false, false);
+      disc(g, add(s0, scl(d, 0.72)), d, 0.15, 10, BLACK, 7);
+    } else if (p.t === 'tank') {
+      const L = p.s[0] - 0.1, R = Math.min(p.s[1], p.s[2])/2 - 0.05, e = Math.min(R*0.55, L*0.2), base = [p.x + 0.05, p.y + p.s[1]/2, p.z + p.s[2]/2], prof = [];
+      for (let k = 0; k <= 6; k++) { const a = Math.PI/2*k/6; prof.push([e*(1 - Math.cos(a)), R*Math.sin(a) + 0.001]); }
+      for (let k = 6; k >= 0; k--) { const a = Math.PI/2*k/6; prof.push([L - e*(1 - Math.cos(a)), R*Math.sin(a) + 0.001]); }
+      lathe(g, base, [1, 0, 0], prof, 32, () => col, pm);
+      for (const f of [0.28, 0.5, 0.72]) cyl(g, add(base, [L*f - 0.1, 0, 0]), [1, 0, 0], R + 0.05, 0.2, 32, col.map(v => v*0.72), pm, false, false);
+      for (const f of [0.22, 0.5, 0.78]) cyl(g, [base[0] + L*f, base[1] + R - 0.15, base[2]], [0, 1, 0], 0.5, 0.28, 16, STEEL, 1, false, true);
+      cyl(g, [base[0] + L - 0.4, base[1] - R*0.7, base[2]], [1, 0, 0], 0.14, 0.7, 8, DARK, 1, false, true);
+    } else if (p.t === 'drum') {
+      const L = p.s[0] - 0.2, R = Math.min(p.s[2]/2, p.s[1]/2.25) - 0.05, rise = 0.5*R, A = norm([L, rise, 0]), len = Math.hypot(L, rise);
+      const base = [p.x + 0.1, p.y + R - 0.1*rise + 0.05, p.z + p.s[2]/2], stripe = p.c2 != null ? PAL[p.c2] : col.map(v => v*0.55), stm = p.c2 != null ? matOf(p.c2) : pm;
+      const prof = [[0, 0.001], [0.03*len, R*0.58], [0.1*len, R*0.92], [0.18*len, R], [0.55*len, R], [0.85*len, R*0.62], [len, R*0.4]];
+      lathe(g, base, A, prof, 36, (t, a) => (((a/(2*Math.PI) + t/len*2.2) % 1) + 1) % 1 < 0.17 ? stripe : col, pm);
+      disc(g, add(base, scl(A, len)), A, R*0.4, 20, BLACK, 7);
+      annulus(g, add(base, scl(A, len + 0.01)), A, R*0.3, R*0.42, 20, STEEL, 1);
+    } else if (p.t === 'hook') {
+      const cx = p.x + 0.5, cz = p.z + 0.5, top = p.y + p.s[1], C = [cx, p.y + 0.42, cz], R = 0.24;
+      box(g, p.x + 0.2, p.x + 0.8, top - 0.45, top, p.z + 0.15, p.z + 0.85, DARK, 1);
+      cyl(g, [cx, p.y + 0.95, cz], [0, 1, 0], 0.045, Math.max(0.1, top - 0.45 - (p.y + 0.95)), 6, BLACK, 7, false, false);
+      box(g, cx - 0.12, cx + 0.12, p.y + 0.72, p.y + 0.97, cz - 0.12, cz + 0.12, STEEL, 1);
+      const pts = [[cx, p.y + 0.74, cz]];
+      for (let k = 0; k <= 9; k++) { const a = -k*Math.PI*1.2/9; pts.push([cx + R*Math.cos(a), C[1] + R*Math.sin(a), cz]); }
+      for (let k = 0; k < pts.length - 1; k++) seg3(g, pts[k], pts[k+1], 0.07, col, sm);
     } else if (p.t === 'exhaust') {
-      const b = [p.x + 0.5, p.y, p.z + 0.5];
+      const b = [p.x + 0.5, p.y, p.z + 0.5], hh = p.s[1];
       box(g, p.x+0.14, p.x+0.86, p.y, p.y+0.35, p.z+0.14, p.z+0.86, STEEL, 1);
-      cyl(g, add(b, [0, 0.35, 0]), [0,1,0], 0.27, 3.3, 14, STEEL, 1, false, false);
-      cyl(g, add(b, [0, 3.62, 0]), [0,1,0], 0.34, 0.25, 14, STEEL, 1, true, false);
-      disc(g, add(b, [0, 3.86, 0]), [0,1,0], 0.27, 14, BLACK, 7);
+      cyl(g, add(b, [0, 0.35, 0]), [0,1,0], 0.27, hh - 0.7, 14, STEEL, 1, false, false);
+      if (hh >= 6) cyl(g, add(b, [0, 1.3, 0]), [0,1,0], 0.33, 2.2, 14, col, sm, true, true);
+      cyl(g, add(b, [0, hh - 0.38, 0]), [0,1,0], 0.34, 0.25, 14, STEEL, 1, true, false);
+      disc(g, add(b, [0, hh - 0.14, 0]), [0,1,0], 0.27, 14, BLACK, 7);
+      if (hh >= 6) { const Fn = norm([-0.45, 1, 0]), Vn = norm(cross(Fn, [0, 0, 1])); fbox(g, add(b, [0, hh - 0.06, 0]), Fn, [0, 0, 1], Vn, 0, 0.04, -0.3, 0.3, -0.32, 0.32, STEEL, 1); }
     }
   }
   if (minX > maxX) { minX = 0; maxX = NX; minY = 0; }
@@ -861,6 +1002,33 @@ function putAt(mn, s, f, dir) {
   const v = P.kind === 'glass' ? GLASS(color) : P.kind === 'slope' ? SLOPE(color, dir) : BRICK(color);
   for (let x = mn[0]; x < mn[0]+s[0]; x++) for (let y = mn[1]; y < mn[1]+s[1]; y++) for (let z = mn[2]; z < mn[2]+s[2]; z++) if (inB(x, y, z) && !occupied(x, y, z)) vox[ix(x, y, z)] = v;
 }
+/* paint bucket: repaints the whole connected area that has the same colour */
+function flood(x0, y0, z0) {
+  const v0 = vox[ix(x0, y0, z0)], c0 = colOf(v0), g0 = kindOf(v0) === 2, st = [[x0, y0, z0]]; let n = 0;
+  while (st.length) {
+    const [x, y, z] = st.pop(); if (!inB(x, y, z)) continue;
+    const k = ix(x, y, z), v = vox[k]; if (!v || colOf(v) !== c0 || (kindOf(v) === 2) !== g0) continue;
+    const kd = kindOf(v); vox[k] = kd === 1 ? BRICK(color) : kd === 2 ? GLASS(color) : SLOPE(color, dirOf(v)); n++;
+    st.push([x+1, y, z], [x-1, y, z], [x, y+1, z], [x, y-1, z], [x, y, z+1], [x, y, z-1]);
+  }
+  return n;
+}
+function fillAt(x, y, z) {
+  const k0 = ix(x, y, z), pi = pocc[k0] - 1, cn = COLORS[color][0].toLowerCase();
+  if (vox[k0]) {
+    if (colOf(vox[k0]) === color) { toast('Essa parte já está ' + cn); return; }
+    pushUndo(); let n = flood(x, y, z);
+    const mz = NZ - 1 - z, km = ix(x, y, mz);
+    if (mirror && mz !== z && vox[km] && colOf(vox[km]) !== color) n += flood(x, y, mz);
+    changed(); sound('put'); toast(`Balde: ${n} ${n === 1 ? 'bloco pintado' : 'blocos pintados'} de ${cn}`);
+  } else if (pi >= 0) {
+    const t0 = parts[pi].t, c0 = parts[pi].c;
+    if (c0 === color) { toast('Essa peça já está ' + cn); return; }
+    pushUndo(); let n = 0;
+    for (const p of parts) if (p.t === t0 && p.c === c0) { p.c = color; n++; }
+    changed(); sound('put'); toast(`Balde: ${n} ${n === 1 ? 'peça pintada' : 'peças iguais pintadas'} de ${cn}`);
+  }
+}
 function act(hit) {
   handEdits = true;
   if (!hit) return;
@@ -876,6 +1044,7 @@ function act(hit) {
   }
   if (hit.plate) return;
   const [x, y, z] = hit.cell;
+  if (tool === 'fill') { fillAt(x, y, z); return; }
   pushUndo();
   const targets = [[x, y, z]];
   if (mirror && NZ - 1 - z !== z) targets.push([x, y, NZ - 1 - z]);
@@ -1042,28 +1211,29 @@ function sound(kind) {
   } catch (e) {}
 }
 
-/* ---------- workshop: any body on any platform, with any tyres, grille and lights ---------- */
+/* ---------- workshop: any body on any platform, with any tyres, wheels, grille and extras ---------- */
 function fill(x0, x1, y0, y1, z0, z1, c, glass = false) {
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (inB(x, y, z)) vox[ix(x, y, z)] = glass ? GLASS(c) : BRICK(c);
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { if (inB(x, y, z)) vox[ix(x, y, z)] = glass ? GLASS(c) : BRICK(c); else clipped++; }
 }
 function slopes(x0, x1, y0, y1, z0, z1, c, d) {
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (inB(x, y, z)) vox[ix(x, y, z)] = SLOPE(c, d);
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { if (inB(x, y, z)) vox[ix(x, y, z)] = SLOPE(c, d); else clipped++; }
 }
-const blank = () => { vox = new Uint8Array(NX*NY*NZ); parts = []; };
+let clipped = 0;
+const blank = () => { vox = new Uint8Array(NX*NY*NZ); parts = []; clipped = 0; };
 const FRONT = [-1, 0, 0], BACK = [1, 0, 0];
-const TS = {monster: [8, 4], giant: [10, 5], offroad: [7, 3], truck: [6, 3], street: [6, 2]};
+const TS = {monster: [8, 4], giant: [10, 5], bigfoot: [12, 6], offroad: [7, 3], tractor: [9, 4], sand: [8, 4], truck: [6, 3], street: [6, 2], slick: [7, 4]};
 function free(x, y, z, s) {
   for (let a = x; a < x + s[0]; a++) for (let b = y; b < y + s[1]; b++) for (let c = z; c < z + s[2]; c++) if (!inB(a, b, c) || vox[ix(a, b, c)]) return false;
   for (const p of parts) if (x < p.x + p.s[0] && p.x < x + s[0] && y < p.y + p.s[1] && p.y < y + s[1] && z < p.z + p.s[2] && p.z < z + s[2]) return false;
   return true;
 }
-const tryPT = (t, x, y, z, c, s, f = null, st) => { if (free(x, y, z, s)) { parts.push({t, x, y, z, s, c, f, st}); return true; } return false; };
-function tryPair(t, x, y, z, c, s, f = null, st) { tryPT(t, x, y, z, c, s, f, st); const z2 = NZ - z - s[2]; if (z2 !== z) tryPT(t, x, y, z2, c, s, f ? [f[0], f[1], -f[2]] : null, st); }
+const tryPT = (t, x, y, z, c, s, f = null, st, ex) => { if (free(x, y, z, s)) { parts.push(Object.assign({t, x, y, z, s, c, f, st}, ex)); return true; } return false; };
+function tryPair(t, x, y, z, c, s, f = null, st, ex) { tryPT(t, x, y, z, c, s, f, st, ex); const z2 = NZ - z - s[2]; if (z2 !== z) tryPT(t, x, y, z2, c, s, f ? [f[0], f[1], -f[2]] : null, st, ex); }
 function fillFree(x0, x1, y0, y1, z0, z1, c) {
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (free(x, y, z, [1, 1, 1])) vox[ix(x, y, z)] = BRICK(c);
 }
 function frameFor(c) {
-  const tracks = c.plat === 'tracks', [D, W] = tracks ? [4, 3] : TS[c.tire];
+  const tracks = c.plat === 'tracks', [D, W] = tracks ? [4, 3] : TS[c.tire] || TS.monster;
   const zL = tracks ? 4 : W, zR = NZ - 1 - zL;
   const axles = {monster: [8, 38], pickup: [8, 36], truck: [7, 40 - D, 41], jeep: [10, 32], race: [8, 36], tracks: []}[c.plat];
   const yB = tracks ? 5 : c.plat === 'race' ? Math.max(1, Math.round(D/2) - 2) : c.plat === 'monster' ? D + 1 : D;
@@ -1077,8 +1247,8 @@ function platform(c, F) {
     fill(x + 2, x + L - 3, 1, 3, 4, NZ - 5, G); fill(x + L/2 - 4, x + L/2 + 3, 4, 4, 8, 15, K);
     return;
   }
-  const st = c.tire === 'giant' ? 'monster' : c.tire;
-  for (const ax of axles) { const x = Math.round(ax - D/2); tryPT('tire', x, 0, 0, c.rim, [D, D, W], null, st); tryPT('tire', x, 0, NZ - W, c.rim, [D, D, W], null, st); }
+  const st = c.tire === 'giant' ? 'monster' : c.tire, ex = c.wheel && c.wheel !== 'auto' ? {rs: c.wheel} : undefined;
+  for (const ax of axles) { const x = Math.round(ax - D/2); tryPT('tire', x, 0, 0, c.rim, [D, D, W], null, st, ex); tryPT('tire', x, 0, NZ - W, c.rim, [D, D, W], null, st, ex); }
   if (c.plat === 'race') return;
   const xa = Math.max(2, Math.min(...axles) - Math.ceil(D/2) - 1), xb = Math.min(45, Math.max(...axles) + Math.ceil(D/2));
   fill(xa, xb, yB - 1, yB - 1, zL + 2, zL + 3, G); fill(xa, xb, yB - 1, yB - 1, zR - 3, zR - 2, G);
@@ -1188,45 +1358,275 @@ const BODIES = {
     tryPT('bucket', 4, y+2, 7, C, [2, 2, 3], FRONT);
     tryPT('lightSq', 21, y+9, zc+1, C, [1,1,1], FRONT); tryPT('lightSq', 21, y+9, zR-1, C, [1,1,1], FRONT);
     return {front: {x: 11, y0: y+1, y1: y+2}, rear: {x: 35, y: y+1}, roof: {x: 23, y: y+11, z: zR-3}, exh: [[32, y+7, zL+2]]};
-  }
+  },
+  classico(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 15, y, y+4, zL, zR, C); fill(16, 26, y, y+5, zL, zR, C);
+    for (const z of [zL, zR]) { fill(16, 16, y+6, y+8, z, z, C); fill(26, 26, y+6, y+8, z, z, C); fill(17, 25, y+6, y+8, z, z, G, true); }
+    fill(16, 16, y+6, y+8, zL+1, zR-1, G, true); fill(26, 26, y+6, y+8, zL+1, zR-1, G, true); fill(16, 26, y+9, y+9, zL, zR, C);
+    fill(27, 45, y, y+3, zL, zR, C); fill(27, 45, y+4, y+5, zL, zL, C); fill(27, 45, y+4, y+5, zR, zR, C); fill(45, 45, y+4, y+5, zL+1, zR-1, C);
+    fill(2, 45, y+2, y+2, zL, zL, A); fill(2, 45, y+2, y+2, zR, zR, A);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+2}, roof: {x: 17, y: y+10}, exh: [[27, y+4, zL+1]]};
+  },
+  suv(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 44, y, y+3, zL, zR, C); fill(3, 13, y+4, y+4, zL+1, zR-1, C); slopes(2, 2, y+4, y+4, zL+1, zR-1, C, 0);
+    fill(14, 44, y+4, y+4, zL, zR, C);
+    for (const z of [zL, zR]) { for (const x of [14, 23, 33, 44]) fill(x, x, y+5, y+7, z, z, C); fill(15, 22, y+5, y+7, z, z, G, true); fill(24, 32, y+5, y+7, z, z, G, true); fill(34, 43, y+5, y+7, z, z, G, true); }
+    fill(14, 14, y+5, y+7, zL+1, zR-1, G, true); fill(44, 44, y+5, y+7, zL+1, zR-1, G, true); fill(14, 44, y+8, y+8, zL, zR, C);
+    fill(18, 42, y+9, y+9, zL+1, zL+1, A); fill(18, 42, y+9, y+9, zR-1, zR-1, A);
+    for (const x of [24, 32, 40]) fill(x, x, y+9, y+9, zL+2, zR-2, A);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 45, y: y+2}, roof: {x: 15, y: y+9}, exh: [[13, y+4, zL]]};
+  },
+  onibus(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 7, y, y+3, zL, zR, C); fill(3, 7, y+4, y+4, zL+1, zR-1, C); slopes(2, 2, y+4, y+4, zL+1, zR-1, C, 0);
+    fill(8, 45, y, y+3, zL, zR, C);
+    for (const z of [zL, zR]) { for (let x = 8; x <= 44; x += 4) fill(x, x, y+4, y+6, z, z, C); fill(45, 45, y+4, y+6, z, z, C); for (let x = 9; x <= 41; x += 4) fill(x, x+2, y+4, y+6, z, z, G, true); }
+    fill(8, 8, y+4, y+6, zL+1, zR-1, G, true); fill(45, 45, y+4, y+6, zL+1, zR-1, C); fill(45, 45, y+4, y+6, zL+3, zR-3, G, true);
+    fill(8, 45, y+7, y+7, zL, zR, C); fill(9, 44, y+8, y+8, zL+1, zR-1, C);
+    for (const yy of [y+1, y+3]) { fill(8, 45, yy, yy, zL, zL, A); fill(8, 45, yy, yy, zR, zR, A); }
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+2}, roof: {x: 9, y: y+9}, exh: [[7, y+4, zL]]};
+  },
+  bombeiro(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 12, y, y+4, zL, zR, C);
+    for (const z of [zL, zR]) { fill(2, 2, y+5, y+7, z, z, C); fill(3, 8, y+5, y+7, z, z, G, true); fill(9, 12, y+5, y+7, z, z, C); }
+    fill(2, 2, y+5, y+7, zL+1, zR-1, G, true); fill(12, 12, y+5, y+7, zL+1, zR-1, C); fill(2, 12, y+8, y+8, zL, zR, C);
+    fill(13, 45, y, y+6, zL, zR, C);
+    for (const z of [zL, zR]) { fill(13, 45, y+3, y+3, z, z, A); for (const x of [19, 25, 31, 37, 43]) fill(x, x, y+1, y+5, z, z, A); }
+    tryPT('ladder', 15, y+7, 10, CI('Cromado'), [28, 1, 4]);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+2}, roof: {x: 3, y: y+9}, exh: [[13, y+7, zL]]};
+  },
+  betoneira(c, F) {
+    const {yB: y, zL, zR} = F, C = c.col, A = c.acc, K = CI('Cinza escuro');
+    cabConv(c, y, zL, zR);
+    fill(16, 45, y, y, zL+1, zR-1, K); fill(17, 18, y+1, y+2, 9, 14, K); fill(43, 44, y+1, y+6, 10, 13, K); slopes(45, 45, y+6, y+6, 10, 13, K, 2);
+    tryPT('drum', 17, y+3, 7, A, [26, 11, 10], null, undefined, {c2: C});
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+1}, roof: {x: 10, y: y+8}, exh: [[16, y+1, zL]]};
+  },
+  tanque(c, F) {
+    const {yB: y, zL, zR} = F, A = c.acc, K = CI('Cinza escuro');
+    cabConv(c, y, zL, zR);
+    fill(16, 45, y, y, zL+1, zR-1, K);
+    tryPT('tank', 17, y+1, 7, A, [28, 10, 10]);
+    fill(20, 41, y+11, y+11, 11, 12, K);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+1}, roof: {x: 10, y: y+8}, exh: [[16, y+1, zL]]};
+  },
+  guincho(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, G = GL();
+    fill(2, 9, y, y+3, zL, zR, C); fill(3, 9, y+4, y+4, zL+1, zR-1, C); slopes(2, 2, y+4, y+4, zL+1, zR-1, C, 0);
+    fill(10, 16, y, y+4, zL, zR, C);
+    for (const z of [zL, zR]) { fill(10, 10, y+5, y+7, z, z, C); fill(16, 16, y+5, y+7, z, z, C); fill(11, 15, y+5, y+7, z, z, G, true); }
+    fill(10, 10, y+5, y+7, zL+1, zR-1, G, true); fill(16, 16, y+5, y+7, zL+1, zR-1, C); fill(10, 16, y+8, y+8, zL, zR, C);
+    fill(17, 45, y, y+2, zL, zR, C); fill(17, 45, y+3, y+3, zL, zL, A); fill(17, 45, y+3, y+3, zR, zR, A);
+    fill(30, 31, y+3, y+9, 10, 13, A); fill(32, 45, y+9, y+9, 11, 12, A); slopes(32, 32, y+8, y+8, 11, 12, A, 2);
+    tryPT('hook', 45, y+4, 11, CI('Cromado'), [1, 5, 1]);
+    return {front: {x: 1, y0: y+1, y1: y+3}, rear: {x: 46, y: y+1}, roof: {x: 11, y: y+9}, exh: [[17, y+3, zL+1]]};
+  },
+  buggy(c, {yB: y, zL, zR}) {
+    const C = c.col, A = c.acc, K = CI('Preto'), G = CI('Cinza escuro');
+    fill(3, 40, y, y, zL+1, zR-1, C); fill(4, 40, y+1, y+1, zL+1, zR-1, C); slopes(3, 3, y+1, y+1, zL+1, zR-1, C, 0);
+    fill(5, 13, y+2, y+2, zL+2, zR-2, C); slopes(4, 4, y+2, y+2, zL+2, zR-2, C, 0);
+    fill(19, 21, y+2, y+3, zL+3, zL+5, K); fill(19, 21, y+2, y+3, zR-5, zR-3, K);
+    for (const x of [16, 29]) { fill(x, x, y+2, y+6, zL+1, zL+1, A); fill(x, x, y+2, y+6, zR-1, zR-1, A); }
+    fill(16, 29, y+7, y+7, zL+1, zR-1, A);
+    fill(32, 40, y+2, y+3, zL+3, zR-3, G); fill(34, 38, y+4, y+4, zL+5, zR-5, G);
+    return {front: {x: 2, y0: y, y1: y+1}, rear: {x: 41, y: y+1}, roof: {x: 16, y: y+8}, exh: [[39, y+4, zL+3]]};
+  },
 };
+/* conventional truck cab used by the mixer and the tanker */
+function cabConv(c, y, zL, zR) {
+  const C = c.col, G = GL();
+  fill(2, 8, y, y+3, zL+1, zR-1, C); fill(3, 8, y+4, y+4, zL+1, zR-1, C); slopes(2, 2, y+4, y+4, zL+1, zR-1, C, 0);
+  fill(9, 15, y, y+3, zL, zR, C);
+  for (const z of [zL, zR]) { fill(9, 9, y+4, y+6, z, z, C); fill(15, 15, y+4, y+6, z, z, C); fill(10, 14, y+4, y+6, z, z, G, true); }
+  fill(9, 9, y+4, y+6, zL+1, zR-1, G, true); fill(15, 15, y+4, y+6, zL+1, zR-1, C); fill(9, 15, y+7, y+7, zL, zR, C);
+}
+const VX = k => k % NX, VY = k => Math.floor(k / NX) % NY, VZ = k => Math.floor(k / (NX*NY));
+/* window glass: tint it or take it out */
+function glassJob(c) {
+  if (c.glass < 0 && c.shield !== 'aberto') return;
+  for (let k = 0; k < vox.length; k++) if (kindOf(vox[k]) === 2) vox[k] = c.shield === 'aberto' ? 0 : GLASS(c.glass);
+}
+/* paint styles, applied to the blocks that have the body colour */
+function paintJob(c) {
+  if (!c.paint || c.paint === 'lisa') return;
+  const C = c.col, list = [];
+  for (let k = 0; k < vox.length; k++) { const v = vox[k]; if (v && kindOf(v) !== 2 && colOf(v) === C) list.push(k); }
+  if (!list.length) return;
+  let xlo = NX, xhi = 0, ylo = NY, yhi = 0;
+  for (const k of list) { xlo = Math.min(xlo, VX(k)); xhi = Math.max(xhi, VX(k)); ylo = Math.min(ylo, VY(k)); yhi = Math.max(yhi, VY(k)); }
+  const set = (k, ci) => { const v = vox[k]; vox[k] = kindOf(v) === 3 ? SLOPE(ci, dirOf(v)) : BRICK(ci); };
+  const A = c.acc !== C ? c.acc : C === CI('Preto') ? CI('Branco') : CI('Preto');
+  if (c.paint === 'faixas') {
+    for (const z of [9, 10, 13, 14]) for (let x = xlo; x <= xhi; x++) for (let y = NY - 1; y >= 0; y--) { const k = ix(x, y, z), v = vox[k]; if (!v) continue; if (kindOf(v) !== 2 && colOf(v) === C) set(k, A); break; }
+  } else if (c.paint === 'dois') {
+    const cut = ylo + Math.max(0, Math.round((yhi - ylo)*0.3));
+    for (const k of list) if (VY(k) <= cut) set(k, A);
+  } else if (c.paint === 'chamas') {
+    const fl = [CI('Amarelo'), CI('Laranja'), CI('Vermelho')].map(f => f === C ? A : f);
+    const L = xhi - xlo + 1, LEN = [0.34, 0.5, 0.62, 0.46, 0.7, 0.52, 0.4, 0.58, 0.44, 0.3];
+    for (const k of list) {
+      const u = VX(k) - xlo, len = Math.max(3, Math.round(L*LEN[(VY(k) - ylo) % LEN.length]*0.85)), f = u/len;
+      if (u <= len) set(k, f < 0.45 ? fl[0] : f < 0.8 ? fl[1] : fl[2]);
+    }
+  } else if (c.paint === 'camuflado') {
+    const T3 = CI('Marrom') !== C && CI('Marrom') !== A ? CI('Marrom') : CI('Preto') !== A ? CI('Preto') : CI('Bege');
+    for (const k of list) {
+      const x = VX(k), y = VY(k), z = VZ(k), s = Math.sin(x*0.55 + z*0.35) + Math.sin(y*0.9 - x*0.3 + 1.3) + Math.cos(z*0.62 + y*0.45 + x*0.12);
+      if (s > 0.9) set(k, A); else if (s < -0.9) set(k, T3);
+    }
+  } else if (c.paint === 'xadrez') {
+    const mid = ylo + Math.floor((yhi - ylo)/2), W2 = C === CI('Branco') ? CI('Amarelo') : CI('Branco'), B2 = C === CI('Preto') ? CI('Vermelho') : CI('Preto');
+    for (const k of list) { const x = VX(k), y = VY(k), z = VZ(k); if ((y === mid || y === mid + 1) && (!voxAt(x, y, z - 1) || !voxAt(x, y, z + 1))) set(k, (x + y) % 2 ? B2 : W2); }
+  }
+}
+/* sun visor or rock guard in front of the windshield */
+function shieldJob(c) {
+  if (c.shield !== 'pala' && c.shield !== 'tela') return;
+  let wx = NX;
+  for (let k = 0; k < vox.length; k++) if (kindOf(vox[k]) === 2) wx = Math.min(wx, VX(k));
+  if (wx >= NX || wx < 1) return;
+  let y0 = NY, y1 = -1, z0 = NZ, z1 = -1;
+  for (let y = 0; y < NY; y++) for (let z = 0; z < NZ; z++) if (kindOf(vox[ix(wx, y, z)]) === 2) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  if (c.shield === 'pala') { for (let z = z0 - 1; z <= z1 + 1; z++) if (free(wx - 1, y1 + 1, z, [1, 1, 1])) vox[ix(wx - 1, y1 + 1, z)] = SLOPE(c.col, 0); }
+  else for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (kindOf(vox[ix(wx, y, z)]) === 2) tryPT('grilleMesh', wx - 1, y, z, CI('Preto'), [1, 1, 1], FRONT);
+}
+/* x ranges between neighbouring tyres, longest first */
+function wheelGaps(F) {
+  if (!F.axles.length) return [];
+  const h = Math.ceil(F.D/2), occ = F.axles.map(ax => { const t = Math.round(ax - F.D/2); return [Math.min(t, ax - h), Math.max(t + F.D - 1, ax + h - 1)]; }).sort((p, q) => p[0] - q[0]), out = [];
+  for (let k = 0; k < occ.length - 1; k++) { const a = occ[k][1] + 1, b = occ[k+1][0] - 1; if (b - a >= 1) out.push([a, b]); }
+  return out.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
+}
+/* longest run in [a, b] where the body side is there at height y */
+function sideRun(a, b, y, zL) {
+  let best = null, s = null;
+  for (let x = a; x <= b + 1; x++) {
+    const ok = x <= b && inB(x, y, zL) && (vox[ix(x, y, zL)] || vox[ix(x, y, zL + 1)]);
+    if (ok && s === null) s = x;
+    if (!ok && s !== null) { if (!best || x - s > best[1] - best[0] + 1) best = [s, x - 1]; s = null; }
+  }
+  return best;
+}
+const hasLadder = () => parts.some(p => p.t === 'ladder');
+const solidAt = (x, y, z) => inB(x, y, z) && (!!vox[ix(x, y, z)] || parts.some(p => x >= p.x && x < p.x + p.s[0] && y >= p.y && y < p.y + p.s[1] && z >= p.z && z < p.z + p.s[2]));
+const ladderCol = c => c.acc !== c.col ? c.acc : CI('Cromado');
+function rearLadder(c, F, rr) {
+  /* stand the ladder against the tallest thing at the back, above anything already there */
+  for (let x = rr.x; x >= rr.x - 2; x--) {
+    let top = -1;
+    for (let y = 0; y < NY; y++) for (const z of [10, 11]) if (solidAt(x - 1, y, z)) top = y;
+    if (top < F.yB + 2) continue;
+    let y0 = F.yB; while (y0 <= top && !free(x, y0, 10, [1, 1, 2])) y0++;
+    const h = Math.min(NY - y0, top - y0 + 2);
+    if (h >= 3 && tryPT('ladder', x, y0, 10, ladderCol(c), [1, h, 2])) return true;
+  }
+  return false;
+}
+function roofLadder(c, R) {
+  const y = R.y, zc = R.z != null ? R.z : 12;
+  for (const [z0, w] of [[zc - 2, 4], [zc - 1, 2]]) {
+    let best = null, s = null;
+    for (let x = 0; x <= NX; x++) {
+      let ok = x < NX && free(x, y, z0, [1, 1, w]);
+      for (let z = z0; ok && z < z0 + w; z++) ok = solidAt(x, y - 1, z);
+      if (ok && s === null) s = x;
+      if (!ok && s !== null) { if (!best || x - s > best[1] - best[0] + 1) best = [s, x - 1]; s = null; }
+    }
+    if (best && best[1] - best[0] + 1 >= 4) { tryPT('ladder', best[0], y, z0, ladderCol(c), [best[1] - best[0] + 1, 1, w]); return true; }
+  }
+  return false;
+}
+function exhaustJob(c, F, meta) {
+  const Cr = CI('Cromado'), {zL} = F;
+  if (c.exhaust === 'stack' || c.exhaust === 'tall') {
+    for (const [x, y, z] of meta.exh) for (const h of c.exhaust === 'tall' ? [6, 5, 4] : [4]) if (free(x, y, z, [1, h, 1])) { tryPair('exhaust', x, y, z, Cr, [1, h, 1]); break; }
+  } else if (c.exhaust === 'side') {
+    const y = F.yB, runs = wheelGaps(F).map(([a, b]) => sideRun(a, b, y, zL)).filter(Boolean);
+    if (!runs.length) { const r = sideRun(2, NX - 3, y, zL); if (r) runs.push(r); }
+    for (const r of runs) { const L = Math.min(8, r[1] - r[0] + 1); if (L >= 3) { tryPair('exhSide', r[1] - L + 1, y, zL - 1, Cr, [L, 1, 1]); break; } }
+  } else if (c.exhaust === 'zoomies') {
+    let n = 0;
+    for (let x = meta.front.x + 3; x <= meta.front.x + 14 && n < 3; x += 2) for (const z of [zL, zL + 1]) {
+      let top = -1; for (let y = 0; y < NY; y++) if (vox[ix(x, y, z)]) top = y;
+      if (top >= 0 && free(x, top + 1, z, [1, 1, 1])) { tryPair('zoomie', x, top + 1, z, Cr, [1, 1, 1]); n++; break; }
+    }
+  }
+}
+function skirtJob(c, F) {
+  if (!c.skirt || c.skirt === 'none' || c.plat === 'tracks') return;
+  const {zL, zR, yB} = F, gaps = wheelGaps(F);
+  if (c.skirt === 'saia') {
+    const y0 = c.plat === 'monster' ? yB - 1 : yB, col = c.paint === 'dois' ? (c.acc !== c.col ? c.acc : CI('Preto')) : c.col;
+    for (const [a, b] of gaps) for (let x = a; x <= b; x++) if (vox[ix(x, yB, zL)] || vox[ix(x, yB, zL + 1)])
+      for (let y = y0; y <= yB + 1; y++) for (const z of [zL - 1, zR + 1]) if (free(x, y, z, [1, 1, 1])) vox[ix(x, y, z)] = BRICK(col);
+  } else {
+    const t = c.skirt === 'tubo' ? 'nerf' : 'step', col = c.skirt === 'tubo' ? CI('Cromado') : CI('Preto'), y = Math.max(0, yB - 1);
+    for (const [a, b] of gaps) { const r = sideRun(a, b, yB, zL); if (r && r[1] - r[0] >= 2) { tryPair(t, r[0], y, zL - 1, col, [r[1] - r[0] + 1, 1, 1]); break; } }
+  }
+}
+const GRILLES = {chrome: ['grille', 2, 'Cromado'], hex: ['grilleHex', 2, 'Preto'], bars: ['grilleH', 3, 'Cromado'], mesh: ['grilleMesh', 2, 'Cinza escuro'], teeth: ['grilleTeeth', 2, 'Preto'], gold: ['grille', 3, 'Dourado']};
 function accessories(c, F, meta) {
   const {zL, zR} = F, K = CI('Preto'), D = CI('Cinza escuro'), Cr = CI('Cromado'), fr = meta.front, fx = fr.x;
-  if (c.grille !== 'none') {
-    const gt = c.grille === 'hex' ? 'grilleHex' : 'grille', rows = c.grille === 'bars' ? [fr.y0, fr.y0 + 1, fr.y0 + 2] : [fr.y0, fr.y0 + 1];
-    for (const yy of rows) for (let z = 9; z <= 14; z++) tryPT(gt, fx, yy, z, gt === 'grilleHex' ? K : Cr, [1,1,1], FRONT);
-  }
+  if (c.grille !== 'none') { const [gt, n, gc] = GRILLES[c.grille] || GRILLES.chrome; for (let r = 0; r < n; r++) for (let z = 9; z <= 14; z++) tryPT(gt, fx, fr.y0 + r, z, CI(gc), [1,1,1], FRONT); }
   const lt = c.lights === 'square' ? 'lightSq' : 'light';
   for (const z of [zL + 1, zL + 2]) tryPair(lt, fx, fr.y1, z, c.lights === 'square' ? c.col : Cr, [1,1,1], FRONT);
+  if (c.fog && fr.y0 >= 1) tryPair('fog', fx, fr.y0 - 1, zL + 1, K, [1,1,1], FRONT);
   if (c.bull && fx >= 1) tryPair('bullbar', fx - 1, Math.max(0, fr.y0 - 1), zL + 1, K, [1, 2, 4], FRONT);
   if (fr.y0 >= 1 && c.body !== 'excavator') fillFree(fx, fx, fr.y0 - 1, fr.y0 - 1, zL, zR, Cr);
   const rr = meta.rear;
+  if (c.ladder === 'rear' && rr.x < NX && !hasLadder()) rearLadder(c, F, rr);
   if (rr.x < NX) { tryPair('tail', rr.x, rr.y, zL, K, [1,1,1], BACK); fillFree(rr.x, rr.x, Math.max(0, rr.y - 2), rr.y - 1, zL, zR, D); }
   const R = meta.roof;
   if (R && c.ledbar) { if (R.z != null) tryPT('lightbar', R.x, R.y, R.z - 2, K, [1, 1, 4], FRONT); else tryPair('lightbar', R.x, R.y, 8, K, [1, 1, 4], FRONT); }
   if (R && c.beacon) { if (R.z != null) tryPT('beacon', R.x + 3, R.y, R.z, K, [1,1,1]); else tryPair('beacon', R.x + 3, R.y, 11, K, [1,1,1]); }
-  if (c.exhaust) for (const [x, yy, z] of meta.exh) tryPair('exhaust', x, yy, z, Cr, [1, 4, 1]);
+  if (R && c.ladder === 'roof' && !hasLadder() && !roofLadder(c, R) && rr.x < NX) rearLadder(c, F, rr);
+  exhaustJob(c, F, meta);
+  skirtJob(c, F);
+  shieldJob(c);
+}
+const CFG0 = {plat: 'monster', body: 'rosa', tire: 'monster', wheel: 'auto', grille: 'chrome', lights: 'round', shield: 'normal', glass: -1, paint: 'lisa',
+  exhaust: 'stack', skirt: 'none', ladder: 'none', ledbar: true, beacon: false, bull: false, fog: false, col: CI('Rosa'), acc: CI('Pink choque'), rim: CI('Pink choque')};
+function normCfg(c) {
+  const o = Object.assign({}, CFG0, c);
+  if (typeof o.exhaust === 'boolean') o.exhaust = o.exhaust ? 'stack' : 'none';
+  if (!BODIES[o.body]) o.body = CFG0.body;
+  if (!TS[o.tire]) o.tire = CFG0.tire;
+  return o;
 }
 let cfg = null;
 function compose(c) {
-  cfg = Object.assign({}, c); handEdits = false;
+  cfg = normCfg(c); handEdits = false;
   blank();
   const F = frameFor(cfg);
   platform(cfg, F);
   const meta = BODIES[cfg.body](cfg, F);
+  glassJob(cfg);
+  paintJob(cfg);
   accessories(cfg, F, meta);
   changed();
 }
-const P_ = (o) => Object.assign({plat: 'monster', body: 'rosa', tire: 'monster', grille: 'chrome', lights: 'round', ledbar: true, beacon: false, exhaust: true, bull: false, col: CI('Rosa'), acc: CI('Pink choque'), rim: CI('Pink choque')}, o);
+const P_ = (o) => Object.assign({}, CFG0, o);
 const MODELS = [
   {id: 'rosa', name: 'Monster rosa', desc: 'O caminhão do desenho, com GUAIO na lateral', type: 'monster', col: '#d68aa4', cfg: P_({})},
+  {id: 'pegrande', name: 'Monster Pé-grande', desc: 'Pickup clássica com pneus enormes de 12 blocos', type: 'classic', col: '#0055bf', cfg: P_({body: 'classico', tire: 'bigfoot', wheel: 'classic', lights: 'square', paint: 'faixas', exhaust: 'none', col: CI('Azul'), acc: CI('Branco'), rim: CI('Branco')})},
+  {id: 'fogo', name: 'Monster de fogo', desc: 'Chamas, grade de dentes e escapes curvos', type: 'classic', col: '#1f2126', cfg: P_({body: 'classico', tire: 'giant', wheel: 'star', grille: 'teeth', paint: 'chamas', exhaust: 'zoomies', ledbar: false, col: CI('Preto'), acc: CI('Vermelho'), rim: CI('Cromado')})},
   {id: 'tubarao', name: 'Monster Tubarão', desc: 'Pneus gigantes, barbatana e boca de colmeia', type: 'monster', col: '#0055bf', cfg: P_({body: 'tubarao', tire: 'giant', grille: 'hex', col: CI('Azul'), acc: CI('Branco'), rim: CI('Cromado')})},
-  {id: 'pickup', name: 'Caminhonete 4x4', desc: 'Pneus de trilha, santo antônio e barra de LED', type: 'pickup', col: '#c91a09', cfg: P_({plat: 'pickup', body: 'pickup', tire: 'offroad', lights: 'square', exhaust: false, col: CI('Vermelho'), acc: CI('Preto'), rim: CI('Preto')})},
-  {id: 'bau', name: 'Caminhão baú', desc: 'Cabine laranja, 6 rodas e baú branco', type: 'truck', col: '#fe8a18', cfg: P_({plat: 'truck', body: 'bau', tire: 'truck', lights: 'square', ledbar: false, beacon: true, col: CI('Laranja'), acc: CI('Branco'), rim: CI('Cromado')})},
+  {id: 'pickup', name: 'Caminhonete 4x4', desc: 'Pneus de trilha, santo antônio e barra de LED', type: 'pickup', col: '#c91a09', cfg: P_({plat: 'pickup', body: 'pickup', tire: 'offroad', lights: 'square', exhaust: 'none', col: CI('Vermelho'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'suv', name: 'SUV 4x4', desc: 'Rodas estrela, tubo lateral e vidro fumê', type: 'suv', col: '#1f2126', cfg: P_({plat: 'pickup', body: 'suv', tire: 'offroad', wheel: 'star', grille: 'mesh', lights: 'square', skirt: 'tubo', glass: CI('Cinza escuro'), exhaust: 'none', col: CI('Preto'), acc: CI('Cromado'), rim: CI('Cromado')})},
+  {id: 'jipe', name: 'Jipe', desc: 'Aberto, com gaiola e grade de barras', type: 'jeep', col: '#237841', cfg: P_({plat: 'jeep', body: 'jeep', tire: 'offroad', grille: 'bars', exhaust: 'none', col: CI('Verde'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'buggy', name: 'Buggy de areia', desc: 'Pneus de pá para areia e gaiola', type: 'buggy', col: '#fe8a18', cfg: P_({plat: 'jeep', body: 'buggy', tire: 'sand', grille: 'none', col: CI('Laranja'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'corrida', name: 'Carro de corrida', desc: 'Baixinho, pneus slick e aerofólio', type: 'race', col: '#c91a09', cfg: P_({plat: 'race', body: 'race', tire: 'slick', grille: 'hex', lights: 'square', ledbar: false, exhaust: 'none', paint: 'xadrez', col: CI('Vermelho'), acc: CI('Branco'), rim: CI('Cromado')})},
+  {id: 'bau', name: 'Caminhão baú', desc: 'Cabine laranja, 6 rodas e baú branco', type: 'truck', col: '#fe8a18', cfg: P_({plat: 'truck', body: 'bau', tire: 'truck', lights: 'square', ledbar: false, beacon: true, ladder: 'rear', col: CI('Laranja'), acc: CI('Branco'), rim: CI('Cromado')})},
   {id: 'basculante', name: 'Basculante', desc: 'Caminhão de caçamba com giroflex', type: 'dump', col: '#f2cd37', cfg: P_({plat: 'truck', body: 'basculante', tire: 'truck', ledbar: false, beacon: true, col: CI('Amarelo'), acc: CI('Cinza escuro'), rim: CI('Preto')})},
-  {id: 'escavadeira', name: 'Escavadeira', desc: 'Esteiras, braço comprido e caçamba', type: 'excavator', col: '#f2cd37', cfg: P_({plat: 'tracks', body: 'excavator', grille: 'none', lights: 'square', ledbar: false, beacon: true, col: CI('Amarelo'), acc: CI('Preto'), rim: CI('Preto')})},
-  {id: 'jipe', name: 'Jipe', desc: 'Aberto, com gaiola e grade de barras', type: 'jeep', col: '#237841', cfg: P_({plat: 'jeep', body: 'jeep', tire: 'offroad', grille: 'bars', exhaust: false, col: CI('Verde'), acc: CI('Preto'), rim: CI('Preto')})},
-  {id: 'corrida', name: 'Carro de corrida', desc: 'Baixinho, pneus de rua e aerofólio', type: 'race', col: '#c91a09', cfg: P_({plat: 'race', body: 'race', tire: 'street', grille: 'hex', lights: 'square', ledbar: false, exhaust: false, col: CI('Vermelho'), acc: CI('Branco'), rim: CI('Cromado')})}];
+  {id: 'betoneira', name: 'Betoneira', desc: 'Balão girando com faixa em espiral', type: 'mixer', col: '#fe8a18', cfg: P_({plat: 'truck', body: 'betoneira', tire: 'truck', grille: 'bars', lights: 'square', ledbar: false, beacon: true, exhaust: 'tall', col: CI('Laranja'), acc: CI('Branco'), rim: CI('Cromado')})},
+  {id: 'tanque', name: 'Caminhão-tanque', desc: 'Tanque cromado, chaminé alta e estribo', type: 'tanker', col: '#c91a09', cfg: P_({plat: 'truck', body: 'tanque', tire: 'truck', lights: 'square', ledbar: false, exhaust: 'tall', skirt: 'estribo', col: CI('Vermelho'), acc: CI('Cromado'), rim: CI('Cromado')})},
+  {id: 'bombeiro', name: 'Bombeiros', desc: 'Escada no teto, giroflex e portas cromadas', type: 'fire', col: '#c91a09', cfg: P_({plat: 'truck', body: 'bombeiro', tire: 'truck', lights: 'square', beacon: true, exhaust: 'none', col: CI('Vermelho'), acc: CI('Cromado'), rim: CI('Cromado')})},
+  {id: 'guincho', name: 'Guincho', desc: 'Torre, braço e gancho para rebocar', type: 'tow', col: '#f2cd37', cfg: P_({plat: 'pickup', body: 'guincho', tire: 'truck', wheel: 'disc', grille: 'bars', lights: 'square', ledbar: false, beacon: true, col: CI('Amarelo'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'onibus', name: 'Ônibus', desc: 'Janelas dos dois lados e faixas pretas', type: 'bus', col: '#f2cd37', cfg: P_({plat: 'pickup', body: 'onibus', tire: 'truck', ledbar: false, exhaust: 'none', col: CI('Amarelo'), acc: CI('Preto'), rim: CI('Preto')})},
+  {id: 'escavadeira', name: 'Escavadeira', desc: 'Esteiras, braço comprido e caçamba', type: 'excavator', col: '#f2cd37', cfg: P_({plat: 'tracks', body: 'excavator', grille: 'none', lights: 'square', ledbar: false, beacon: true, col: CI('Amarelo'), acc: CI('Preto'), rim: CI('Preto')})}];
 const example = () => compose(MODELS[0].cfg);
 const W8 = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#18161d" stroke="#444" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r*0.45}" fill="#bbb"/>`;
 const MICON = {
@@ -1236,7 +1636,15 @@ const MICON = {
   dump: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="6" y="22" width="20" height="20" rx="3" fill="${c}"/><rect x="24" y="12" width="20" height="30" rx="3" fill="${c}"/><rect x="28" y="16" width="12" height="9" fill="#9ad"/><path d="M48 14h66l-4 28H48z" fill="${c}"/><path d="M52 18h56" stroke="#000" stroke-opacity=".25" stroke-width="3"/>${W8(18, 52, 9)}${W8(84, 52, 9)}${W8(104, 52, 9)}</svg>`,
   excavator: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="34" y="46" width="70" height="14" rx="7" fill="#2a2830"/><circle cx="42" cy="53" r="4" fill="#888"/><circle cx="96" cy="53" r="4" fill="#888"/><rect x="34" y="32" width="72" height="14" rx="2" fill="${c}"/><rect x="66" y="14" width="22" height="20" rx="2" fill="${c}"/><rect x="70" y="18" width="14" height="10" fill="#9ad"/><path d="M50 32 L30 8 L14 30" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round"/><path d="M8 30h12l-2 10H10z" fill="${c}"/></svg>`,
   jeep: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="12" y="26" width="94" height="16" rx="3" fill="${c}"/><rect x="40" y="12" width="4" height="15" fill="${c}"/><path d="M58 26V12h40v14" fill="none" stroke="#222" stroke-width="3"/>${W8(32, 46, 12)}${W8(86, 46, 12)}</svg>`,
-  race: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M6 44 L20 32 L48 30 L58 22 L82 22 L92 30 L112 32 L114 44 Z" fill="${c}"/><rect x="60" y="25" width="20" height="6" fill="#335"/><rect x="98" y="16" width="16" height="4" fill="#f2f2f2"/><rect x="104" y="20" width="3" height="10" fill="#222"/><path d="M8 40h104" stroke="#f2f2f2" stroke-width="3"/>${W8(28, 46, 9)}${W8(92, 46, 9)}</svg>`};
+  race: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M6 44 L20 32 L48 30 L58 22 L82 22 L92 30 L112 32 L114 44 Z" fill="${c}"/><rect x="60" y="25" width="20" height="6" fill="#335"/><rect x="98" y="16" width="16" height="4" fill="#f2f2f2"/><rect x="104" y="20" width="3" height="10" fill="#222"/><path d="M8 40h104" stroke="#f2f2f2" stroke-width="3"/>${W8(28, 46, 9)}${W8(92, 46, 9)}</svg>`,
+  classic: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="8" y="14" width="34" height="16" rx="2" fill="${c}"/><rect x="40" y="4" width="26" height="26" rx="2" fill="${c}"/><rect x="44" y="8" width="18" height="10" fill="#9ad"/><rect x="64" y="18" width="48" height="12" rx="2" fill="${c}"/><path d="M8 22h104" stroke="#fff" stroke-width="2.5" opacity=".8"/>${W8(27, 44, 17)}${W8(93, 44, 17)}</svg>`,
+  suv: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="6" y="24" width="108" height="18" rx="3" fill="${c}"/><rect x="34" y="8" width="78" height="18" rx="3" fill="${c}"/><rect x="38" y="11" width="20" height="10" fill="#9ad"/><rect x="61" y="11" width="22" height="10" fill="#9ad"/><rect x="86" y="11" width="22" height="10" fill="#9ad"/><rect x="40" y="4" width="66" height="3" fill="#888"/>${W8(28, 48, 12)}${W8(92, 48, 12)}</svg>`,
+  buggy: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M8 40 L18 32 H96 L104 40 Z" fill="${c}"/><path d="M40 32 V12 H74 V32 M40 12 L32 32" fill="none" stroke="#222" stroke-width="3.5"/><rect x="82" y="24" width="18" height="9" fill="#555"/>${W8(26, 46, 12)}${W8(92, 46, 12)}</svg>`,
+  mixer: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="6" y="22" width="20" height="20" rx="3" fill="${c}"/><rect x="22" y="12" width="18" height="30" rx="3" fill="${c}"/><rect x="26" y="16" width="10" height="9" fill="#9ad"/><path d="M44 30 Q46 8 74 8 Q106 8 112 24 L110 34 Q80 42 48 38 Z" fill="#f2f2f2"/><path d="M58 9 L52 38 M76 8 L70 40 M94 12 L90 38" stroke="${c}" stroke-width="5"/>${W8(18, 52, 9)}${W8(84, 52, 9)}${W8(104, 52, 9)}</svg>`,
+  tanker: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="6" y="22" width="20" height="20" rx="3" fill="${c}"/><rect x="22" y="12" width="18" height="30" rx="3" fill="${c}"/><rect x="26" y="16" width="10" height="9" fill="#9ad"/><rect x="44" y="12" width="70" height="28" rx="14" fill="#d5d8de"/><path d="M62 12v28M80 12v28M98 12v28" stroke="#9a9da3" stroke-width="2"/>${W8(18, 52, 9)}${W8(84, 52, 9)}${W8(104, 52, 9)}</svg>`,
+  fire: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="6" y="10" width="28" height="32" rx="3" fill="${c}"/><rect x="9" y="14" width="18" height="10" fill="#9ad"/><rect x="34" y="18" width="80" height="24" rx="2" fill="${c}"/><path d="M38 12h70M38 18h70M44 12v6M54 12v6M64 12v6M74 12v6M84 12v6M94 12v6M104 12v6" stroke="#ddd" stroke-width="2.5"/><path d="M50 22v18M66 22v18M82 22v18M98 22v18" stroke="#eee" stroke-width="2" opacity=".7"/>${W8(20, 52, 9)}${W8(82, 52, 9)}${W8(102, 52, 9)}</svg>`,
+  tow: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="6" y="24" width="20" height="16" rx="3" fill="${c}"/><rect x="24" y="10" width="20" height="30" rx="3" fill="${c}"/><rect x="28" y="14" width="12" height="9" fill="#9ad"/><rect x="44" y="30" width="70" height="10" rx="2" fill="${c}"/><path d="M72 30 V8 H112 V22" fill="none" stroke="#222" stroke-width="4"/><path d="M112 22 v6 a4 4 0 1 1 -6 2" fill="none" stroke="#c9ccd2" stroke-width="3"/>${W8(24, 48, 11)}${W8(92, 48, 11)}</svg>`,
+  bus: c => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect x="4" y="22" width="16" height="18" rx="3" fill="${c}"/><rect x="16" y="6" width="100" height="34" rx="4" fill="${c}"/>${[0,1,2,3,4,5].map(k => `<rect x="${22 + k*15}" y="11" width="11" height="10" fill="#9ad"/>`).join('')}<path d="M16 28h100M16 34h100" stroke="#222" stroke-width="2"/>${W8(28, 46, 11)}${W8(98, 46, 11)}</svg>`};
 
 /* ---------- UI ---------- */
 const $ = id => document.getElementById(id);
@@ -1247,13 +1655,10 @@ const ICON = {
   slope: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M5 24H29V8Z" fill="currentColor" opacity=".9"/><rect x="23" y="4" width="4" height="4" rx="1" fill="currentColor"/></svg>`,
   glass: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="8" y="6" width="18" height="18" rx="2" fill="#7fc4ff" opacity=".55" stroke="#bfe3ff" stroke-width="1.5"/><path d="M11 20l9-11" stroke="#fff" stroke-width="2" opacity=".7"/></svg>`,
   tire: (st, D) => {
-    const r = D >= 10 ? 12.5 : D >= 8 ? 11 : D >= 7 ? 10 : 9;
-    const tread = st === 'street' ? 'none' : st === 'truck' ? '1.5 1.5' : st === 'offroad' ? '2 1.6' : '3 2';
-    const rim = st === 'street' ? `<circle cx="17" cy="14" r="${r*0.68}" fill="#c9ccd2"/><path d="M17 ${14 - r*0.6}V${14 + r*0.6}M${17 - r*0.6} 14H${17 + r*0.6}M${17 - r*0.42} ${14 - r*0.42}L${17 + r*0.42} ${14 + r*0.42}M${17 - r*0.42} ${14 + r*0.42}L${17 + r*0.42} ${14 - r*0.42}" stroke="#666" stroke-width="1.4"/>`
-      : st === 'truck' ? `<circle cx="17" cy="14" r="${r*0.6}" fill="#9a9da3"/><circle cx="17" cy="14" r="${r*0.25}" fill="#ddd"/>`
-      : st === 'offroad' ? `<circle cx="17" cy="14" r="${r*0.58}" fill="#111" stroke="#bbb" stroke-dasharray="1 2" stroke-width="2"/><circle cx="17" cy="14" r="${r*0.3}" fill="#e8339f"/>`
-      : `<circle cx="17" cy="14" r="${r*0.52}" fill="#e8339f"/><circle cx="17" cy="14" r="2.4" fill="#ccc"/>`;
-    return `<svg viewBox="0 0 34 28" aria-hidden="true"><circle cx="17" cy="14" r="${r}" fill="#1d1c22" stroke="#555" stroke-dasharray="${tread}" stroke-width="2.5"/>${rim}</svg>`;
+    const r = D >= 12 ? 13.5 : D >= 10 ? 12.5 : D >= 8 ? 11 : D >= 7 ? 10 : 9;
+    const tread = {street: 'none', slick: 'none', truck: '1.5 1.5', offroad: '2 1.6', bigfoot: '4 2', tractor: '5 3', sand: '1 3.2'}[st] || '3 2';
+    const ring = st === 'slick' || st === 'bigfoot' ? `<circle cx="17" cy="14" r="${r*0.8}" fill="none" stroke="#e8e8e2" stroke-width="1.2"/>` : '';
+    return `<svg viewBox="0 0 34 28" aria-hidden="true"><circle cx="17" cy="14" r="${r}" fill="#1d1c22" stroke="#555" stroke-dasharray="${tread}" stroke-width="${st === 'tractor' || st === 'sand' ? 3.5 : 2.5}"/>${ring}${RIMSVG(RIMDEF[st] || 'dish', 17, 14, r*0.58, st === 'monster' ? '#e8339f' : '#c9ccd2')}</svg>`;
   },
   track: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="2" y="8" width="30" height="13" rx="6.5" fill="#26242b" stroke="#666" stroke-dasharray="2 1.5" stroke-width="2"/><circle cx="8.5" cy="14.5" r="3.5" fill="#888"/><circle cx="25.5" cy="14.5" r="3.5" fill="#888"/><circle cx="17" cy="17" r="2" fill="#aaa"/></svg>`,
   spring: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="11" y="2" width="12" height="3" fill="#aaa"/><rect x="11" y="23" width="12" height="3" fill="#aaa"/><path d="M12 7l10 2-10 2 10 2-10 2 10 2-10 2 10 2" fill="none" stroke="#e8339f" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
@@ -1267,9 +1672,22 @@ const ICON = {
   grilleHex: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="5" width="24" height="18" rx="2" fill="#111" stroke="#b9bcc2" stroke-width="2.5"/>${[[10,10],[16,10],[22,10],[13,15],[19,15],[10,20],[16,20],[22,20]].map(([x, y]) => `<circle cx="${x}" cy="${y - 1.5}" r="1.8" fill="#6a6d73"/>`).join('')}</svg>`,
   bullbar: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M7 25V6M27 25V6M4 7h26M4 15h26" fill="none" stroke="#c9ccd2" stroke-width="3" stroke-linecap="round"/></svg>`,
   exhaust: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="13" y="4" width="8" height="21" rx="2" fill="#b9bcc2"/><rect x="11" y="3" width="12" height="3" rx="1" fill="#d7d9dd"/><circle cx="25" cy="5" r="2.5" fill="#888" opacity=".6"/><circle cx="28" cy="2.5" r="1.8" fill="#888" opacity=".4"/></svg>`,
+  grilleH: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="4" width="24" height="20" rx="2" fill="#111" stroke="#b9bcc2" stroke-width="2.5"/><path d="M7 10h20M7 14h20M7 18h20" stroke="#b9bcc2" stroke-width="2"/></svg>`,
+  grilleMesh: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="5" width="24" height="18" rx="2" fill="#111" stroke="#b9bcc2" stroke-width="2.5"/><path d="M10 6v16M15 6v16M20 6v16M25 6v16M6 10h22M6 14h22M6 18h22" stroke="#777" stroke-width="1.2"/></svg>`,
+  grilleTeeth: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="5" width="24" height="18" rx="2" fill="#111" stroke="#555" stroke-width="2.5"/><path d="M7 7l3 7 3-7 3 7 3-7 3 7 3-7 3 7 2-7z" fill="#f2f0ea"/><path d="M9 21l3-6 3 6 3-6 3 6 3-6 3 6z" fill="#f2f0ea"/></svg>`,
+  exhTall: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="14" y="5" width="7" height="22" rx="2" fill="#b9bcc2"/><rect x="13" y="10" width="9" height="9" rx="1" fill="#8a8d94"/><path d="M12 5l11-3" stroke="#d7d9dd" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  exhSide: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="3" y="11" width="27" height="7" rx="3.5" fill="#b9bcc2"/><rect x="8" y="10" width="15" height="9" rx="2" fill="#8a8d94"/><circle cx="30" cy="14.5" r="3" fill="#222"/></svg>`,
+  zoomie: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M8 25v-7l8-8M16 25v-7l8-8M24 25v-7l6-6" fill="none" stroke="#b9bcc2" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  ladder: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M11 2v25M23 2v25M11 6h12M11 11h12M11 16h12M11 21h12" stroke="#c9ccd2" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  ladderRoof: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M2 10h30M2 19h30M6 10v9M11 10v9M16 10v9M21 10v9M26 10v9" stroke="#c9ccd2" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  step: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="3" y="11" width="28" height="5" rx="1" fill="#3a3a40" stroke="#888"/><path d="M6 11v-2M11 11v-2M16 11v-2M21 11v-2M26 11v-2" stroke="#888" stroke-width="2"/><path d="M8 16v6M26 16v6" stroke="#3a3a40" stroke-width="3"/></svg>`,
+  nerf: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M5 9v6h24V9" fill="none" stroke="#d7d9dd" stroke-width="4" stroke-linejoin="round"/><rect x="10" y="12" width="5" height="3" fill="#222"/><rect x="19" y="12" width="5" height="3" fill="#222"/></svg>`,
+  tank: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="2" y="7" width="30" height="15" rx="7.5" fill="#cfd2d8"/><path d="M11 7v15M17 7v15M23 7v15" stroke="#9a9da3" stroke-width="1.5"/><rect x="15" y="4" width="4" height="3" fill="#9a9da3"/></svg>`,
+  drum: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M3 18 Q4 5 18 5 Q30 5 32 13 L31 18 Q18 24 4 21 Z" fill="#f2f2f2"/><path d="M11 6 L8 21 M19 5 L16 22 M27 8 L24 21" stroke="#fe8a18" stroke-width="3"/></svg>`,
+  hook: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="12" y="1" width="10" height="4" fill="#3a3a40"/><path d="M17 5v9" stroke="#222" stroke-width="1.5"/><path d="M17 14v4a5 5 0 1 0 -6 3" fill="none" stroke="#c9ccd2" stroke-width="3" stroke-linecap="round"/></svg>`,
   bucket: () => `<svg viewBox="0 0 34 28" aria-hidden="true"><path d="M6 5h6v14h14l-4 5H6z" fill="#f2cd37"/><path d="M21 24l2 3M17 24l1 3M13 24l0 3" stroke="#ccc" stroke-width="2"/></svg>`};
-const iconFor = p => p.kind === 'brick' ? ICON.brick(Math.max(p.size[0], p.size[2]), Math.min(p.size[0], p.size[2])) : p.kind === 'slope' ? ICON.slope() : p.kind === 'glass' ? ICON.glass() : p.t === 'tire' ? ICON.tire(p.st, p.size[0]) : ICON[p.t]();
-const CATS = [['blocos', 'Blocos'], ['rodas', 'Rodas'], ['luzes', 'Luzes'], ['frente', 'Frente'], ['extras', 'Extras']];
+const iconFor = p => p.kind === 'brick' ? ICON.brick(Math.max(p.size[0], p.size[2]), Math.min(p.size[0], p.size[2])) : p.kind === 'slope' ? ICON.slope() : p.kind === 'glass' ? ICON.glass() : p.t === 'tire' ? ICON.tire(p.st, p.size[0]) : (ICON[p.id] || ICON[p.t])();
+const CATS = [['blocos', 'Blocos'], ['rodas', 'Rodas'], ['luzes', 'Luzes'], ['frente', 'Frente'], ['escapes', 'Escapes'], ['laterais', 'Laterais'], ['carga', 'Carga']];
 let cat = 'blocos';
 function renderParts() {
   $('cats').innerHTML = CATS.map(([id, n]) => `<button data-cat="${id}" aria-pressed="${id === cat}">${n}</button>`).join('');
@@ -1313,42 +1731,97 @@ const PICON = {
   jeep: `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="12" y="12" width="36" height="8" rx="2" fill="currentColor" opacity=".55"/><circle cx="19" cy="25" r="7" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="41" cy="25" r="7" fill="#18161d" stroke="currentColor" stroke-width="2"/></svg>`,
   race: `<svg viewBox="0 0 60 34" aria-hidden="true"><path d="M4 22l8-5h36l8 5z" fill="currentColor" opacity=".55"/><circle cx="15" cy="26" r="5" fill="#18161d" stroke="currentColor" stroke-width="2"/><circle cx="45" cy="26" r="5" fill="#18161d" stroke="currentColor" stroke-width="2"/></svg>`,
   tracks: `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="16" y="6" width="28" height="8" rx="2" fill="currentColor" opacity=".55"/><rect x="5" y="17" width="50" height="13" rx="6.5" fill="#18161d" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/><circle cx="12" cy="23.5" r="3" fill="currentColor"/><circle cx="48" cy="23.5" r="3" fill="currentColor"/></svg>`};
-const BTYPE = {rosa: 'monster', tubarao: 'monster', pickup: 'pickup', bau: 'truck', basculante: 'dump', jeep: 'jeep', race: 'race', excavator: 'excavator'};
+const BTYPE = {rosa: 'monster', tubarao: 'monster', classico: 'classic', pickup: 'pickup', suv: 'suv', jeep: 'jeep', buggy: 'buggy', race: 'race', bau: 'truck', basculante: 'dump', betoneira: 'mixer', tanque: 'tanker', bombeiro: 'fire', guincho: 'tow', onibus: 'bus', excavator: 'excavator'};
+const SV = (inner) => `<svg viewBox="0 0 34 28" aria-hidden="true">${inner}</svg>`;
+const hexOf = ci => COLORS[ci][1];
+const PAINTICON = v => {
+  const c = shopCfg(), C = hexOf(c.col), A = hexOf(c.acc !== c.col ? c.acc : CI('Preto')), car = `<rect x="3" y="9" width="28" height="12" rx="2" fill="${C}"/>`;
+  const fx = {lisa: '', faixas: `<rect x="3" y="12" width="28" height="2" fill="${A}"/><rect x="3" y="16" width="28" height="2" fill="${A}"/>`,
+    dois: `<rect x="3" y="16" width="28" height="5" rx="1" fill="${A}"/>`,
+    chamas: `<path d="M3 9h7l-2 3h9l-3 3h10l-6 3h-4l2 3H3z" fill="#f2cd37"/><path d="M3 12h5l-1 2h6l-2 2h6l-4 2H3z" fill="#fe8a18"/>`,
+    camuflado: `<circle cx="9" cy="13" r="3" fill="${A}"/><circle cx="20" cy="17" r="3.5" fill="#6b3a1e"/><circle cx="26" cy="12" r="2.5" fill="${A}"/>`,
+    xadrez: [0,1,2,3,4,5,6].map(k => `<rect x="${3 + k*4}" y="${13 + (k % 2)*2}" width="4" height="2" fill="#111"/><rect x="${3 + k*4}" y="${15 - (k % 2)*2}" width="4" height="2" fill="#f2f2f2"/>`).join('')}[v];
+  return SV(car + fx + '<circle cx="10" cy="22" r="3.5" fill="#18161d"/><circle cx="24" cy="22" r="3.5" fill="#18161d"/>');
+};
+const RIMSVG = (rs, cx, cy, r, col = '#c9ccd2') => {
+  const spokes = (n, w, c2) => Array.from({length: n}, (_, k) => { const a = k*2*Math.PI/n - Math.PI/2; return `<path d="M${cx} ${cy}L${(cx + r*0.9*Math.cos(a)).toFixed(1)} ${(cy + r*0.9*Math.sin(a)).toFixed(1)}" stroke="${c2}" stroke-width="${w}" stroke-linecap="round"/>`; }).join('');
+  if (rs === 'dish') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/><circle cx="${cx}" cy="${cy}" r="${r*0.35}" fill="#777"/>${spokes(6, 1, '#0004')}`;
+  if (rs === 'beadlock') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#111" stroke="#bbb" stroke-dasharray="1 2" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r*0.55}" fill="${col}"/>`;
+  if (rs === 'disc') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/>${Array.from({length: 6}, (_, k) => { const a = k*Math.PI/3; return `<circle cx="${(cx + r*0.6*Math.cos(a)).toFixed(1)}" cy="${(cy + r*0.6*Math.sin(a)).toFixed(1)}" r="${(r*0.16).toFixed(1)}" fill="#111"/>`; }).join('')}<circle cx="${cx}" cy="${cy}" r="${r*0.25}" fill="#ddd"/>`;
+  if (rs === 'spokes') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#333" stroke="${col}" stroke-width="1.5"/>${spokes(10, 1.2, '#ddd')}<circle cx="${cx}" cy="${cy}" r="${r*0.25}" fill="${col}"/>`;
+  if (rs === 'star') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#333" stroke="${col}" stroke-width="1.5"/>${spokes(5, r*0.42, col)}<circle cx="${cx}" cy="${cy}" r="${r*0.28}" fill="${col}"/>`;
+  if (rs === 'classic') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#e6e8ec" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="${r*0.45}" fill="#e6e8ec"/><circle cx="${cx - r*0.12}" cy="${cy - r*0.12}" r="${r*0.14}" fill="#fff"/>`;
+  if (rs === 'turbine') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#333" stroke="${col}" stroke-width="1.5"/>${Array.from({length: 10}, (_, k) => { const a = k*Math.PI/5; return `<path d="M${cx} ${cy}Q${(cx + r*0.7*Math.cos(a + 0.5)).toFixed(1)} ${(cy + r*0.7*Math.sin(a + 0.5)).toFixed(1)} ${(cx + r*0.92*Math.cos(a)).toFixed(1)} ${(cy + r*0.92*Math.sin(a)).toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.4"/>`; }).join('')}<circle cx="${cx}" cy="${cy}" r="${r*0.22}" fill="#ddd"/>`;
+  return '';
+};
+const WHEELICON = v => {
+  const c = shopCfg(), rs = v === 'auto' ? (RIMDEF[c.tire === 'giant' ? 'monster' : c.tire] || 'dish') : v;
+  return SV(`<circle cx="17" cy="14" r="12.5" fill="#1d1c22" stroke="#555" stroke-width="2"/>${RIMSVG(rs, 17, 14, 8, hexOf(c.rim))}${v === 'auto' ? '<text x="31" y="27" font-size="8" text-anchor="end" fill="#ffd23f" font-weight="700">A</text>' : ''}`);
+};
+const GLASSES = [[-1, 'Original'], [CI('Cinza escuro'), 'Fumê'], [CI('Azul claro'), 'Azul'], [CI('Turquesa'), 'Verde-água'], [CI('Amarelo'), 'Amarelo'], [CI('Pink choque'), 'Rosa'], [CI('Cromado'), 'Espelhado']];
+const GLASSICON = v => SV(v < 0 ? '<rect x="6" y="5" width="10" height="18" fill="#f2cd37" opacity=".75"/><rect x="18" y="5" width="10" height="18" fill="#0055bf" opacity=".75"/>' : `<rect x="6" y="5" width="22" height="18" rx="2" fill="${hexOf(v)}" opacity=".8" stroke="#fff6" stroke-width="1.5"/><path d="M10 19l8-11" stroke="#fff" stroke-width="2" opacity=".6"/>`);
+const SHIELDICON = v => SV({normal: '<path d="M6 24L9 8h16l3 16z" fill="#7fc4ff" opacity=".6" stroke="#ccc" stroke-width="1.5"/>',
+  pala: '<path d="M6 24L9 8h16l3 16z" fill="#7fc4ff" opacity=".6" stroke="#ccc" stroke-width="1.5"/><path d="M4 9h26l-3 -5H7z" fill="currentColor"/>',
+  tela: '<path d="M6 24L9 8h16l3 16z" fill="#7fc4ff" opacity=".45" stroke="#ccc" stroke-width="1.5"/><path d="M8 13h18M7 18h20M12 8v16M17 8v16M22 8v16" stroke="#222" stroke-width="1.6"/>',
+  aberto: '<path d="M6 24L9 8h16l3 16z" fill="none" stroke="#ccc" stroke-width="2" stroke-dasharray="3 2"/>'}[v]);
+const GRILLEICON = v => v === 'hex' ? ICON.grilleHex() : v === 'chrome' ? ICON.grille() : v === 'gold' ? ICON.grille().replace(/#b9bcc2/g, '#d4a52a') : v === 'bars' ? ICON.grilleH() : v === 'mesh' ? ICON.grilleMesh() : v === 'teeth' ? ICON.grilleTeeth()
+  : SV('<rect x="5" y="5" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-dasharray="3 3" stroke-width="2" opacity=".6"/>');
+const EXHICON = v => v === 'none' ? SV('<rect x="13" y="4" width="8" height="20" rx="2" fill="none" stroke="currentColor" stroke-dasharray="3 2" stroke-width="1.5" opacity=".6"/>') : v === 'stack' ? ICON.exhaust() : v === 'tall' ? ICON.exhTall() : v === 'side' ? ICON.exhSide() : ICON.zoomie();
+const SKIRTICON = v => SV('<rect x="3" y="6" width="28" height="10" rx="2" fill="currentColor" opacity=".45"/><circle cx="8" cy="21" r="5" fill="#18161d" stroke="#555"/><circle cx="26" cy="21" r="5" fill="#18161d" stroke="#555"/>'
+  + ({none: '', saia: '<rect x="13" y="15" width="8" height="6" fill="currentColor"/>', estribo: '<rect x="12" y="19" width="10" height="3" fill="#222" stroke="#777"/>', tubo: '<rect x="12" y="19" width="10" height="3" rx="1.5" fill="#d7d9dd"/>'}[v]));
+const LADDERICON = v => v === 'none' ? SV('<path d="M11 4v20M23 4v20" stroke="currentColor" stroke-dasharray="3 2" stroke-width="1.5" opacity=".6"/>') : v === 'rear' ? ICON.ladder() : ICON.ladderRoof();
+const TIRES = [['monster', 'Monster'], ['giant', 'Gigante'], ['bigfoot', 'Pé-grande'], ['offroad', 'Trilha'], ['tractor', 'Trator'], ['sand', 'Areia'], ['truck', 'Caminhão'], ['street', 'Rua'], ['slick', 'Slick']];
+const SHOP_TABS = [['carro', 'Carro'], ['cores', 'Cores'], ['rodas', 'Rodas'], ['frente', 'Frente'], ['extras', 'Extras']];
 const SHOP = [
-  {k: 'plat', t: 'Chassi', o: [['monster', 'Monster'], ['pickup', 'Caminhonete'], ['truck', 'Caminhão 6 rodas'], ['jeep', 'Jipe curto'], ['race', 'Corrida baixo'], ['tracks', 'Esteiras']], icon: v => PICON[v]},
-  {k: 'body', t: 'Carroceria', o: [['rosa', 'Monster rosa'], ['tubarao', 'Tubarão'], ['pickup', 'Caminhonete'], ['bau', 'Baú'], ['basculante', 'Basculante'], ['jeep', 'Jipe'], ['race', 'Corrida'], ['excavator', 'Escavadeira']], icon: v => MICON[BTYPE[v]](COLORS[shopCfg().col][1])},
-  {k: 'tire', t: 'Pneus', o: [['monster', 'Monster'], ['giant', 'Gigante'], ['offroad', 'Trilha'], ['truck', 'Caminhão'], ['street', 'Rua']], icon: v => ICON.tire(v === 'giant' ? 'monster' : v, TS[v][0])},
-  {k: 'grille', t: 'Grade', o: [['chrome', 'Cromada'], ['hex', 'Colmeia'], ['bars', 'Barras'], ['none', 'Sem grade']], icon: v => v === 'hex' ? ICON.grilleHex() : v === 'none' ? '<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="5" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-dasharray="3 3" stroke-width="2" opacity=".6"/></svg>' : v === 'bars' ? '<svg viewBox="0 0 34 28" aria-hidden="true"><rect x="5" y="4" width="24" height="20" rx="2" fill="#111" stroke="#b9bcc2" stroke-width="2.5"/><path d="M7 10h20M7 14h20M7 18h20" stroke="#b9bcc2" stroke-width="2"/></svg>' : ICON.grille()},
-  {k: 'lights', t: 'Faróis', o: [['round', 'Redondos'], ['square', 'Quadrados']], icon: v => v === 'square' ? ICON.lightSq() : ICON.light()}];
-const TOGGLES = [['ledbar', 'Barra de LED', 'lightbar'], ['beacon', 'Giroflex', 'beacon'], ['exhaust', 'Escapamento', 'exhaust'], ['bull', 'Quebra-mato', 'bullbar']];
-const PAINTS = [['col', 'Cor da carroceria'], ['acc', 'Cor dos detalhes'], ['rim', 'Cor das rodas']];
-const shopCfg = () => cfg || MODELS[0].cfg;
-let shopOpen = false;
+  {tab: 'carro', k: 'body', t: 'Carroceria', big: true, o: [['rosa', 'Monster rosa'], ['tubarao', 'Tubarão'], ['classico', 'Pickup clássica'], ['pickup', 'Caminhonete'], ['suv', 'SUV'], ['jeep', 'Jipe'], ['buggy', 'Buggy'], ['race', 'Corrida'],
+    ['bau', 'Baú'], ['basculante', 'Basculante'], ['betoneira', 'Betoneira'], ['tanque', 'Tanque'], ['bombeiro', 'Bombeiros'], ['guincho', 'Guincho'], ['onibus', 'Ônibus'], ['excavator', 'Escavadeira']], icon: v => MICON[BTYPE[v]](hexOf(shopCfg().col))},
+  {tab: 'carro', k: 'plat', t: 'Chassi', o: [['monster', 'Monster'], ['pickup', 'Caminhonete'], ['truck', 'Caminhão 6 rodas'], ['jeep', 'Jipe curto'], ['race', 'Corrida baixo'], ['tracks', 'Esteiras']], icon: v => PICON[v]},
+  {tab: 'cores', k: 'col', t: 'Cor da carroceria', sw: true},
+  {tab: 'cores', k: 'paint', t: 'Pintura', o: [['lisa', 'Lisa'], ['faixas', 'Faixas'], ['dois', 'Dois tons'], ['chamas', 'Chamas'], ['camuflado', 'Camuflada'], ['xadrez', 'Xadrez']], icon: PAINTICON},
+  {tab: 'cores', k: 'acc', t: 'Cor dos detalhes (faixas, chamas, gaiola, escada)', sw: true},
+  {tab: 'cores', k: 'glass', t: 'Cor do vidro', num: true, o: GLASSES, icon: GLASSICON},
+  {tab: 'cores', k: 'rim', t: 'Cor das rodas', sw: true},
+  {tab: 'rodas', k: 'tire', t: 'Pneus', o: TIRES, icon: v => ICON.tire(v === 'giant' ? 'monster' : v, TS[v][0]), noTracks: true},
+  {tab: 'rodas', k: 'wheel', t: 'Rodas', o: [['auto', 'Do pneu'], ['dish', 'Prato'], ['beadlock', 'Beadlock'], ['disc', 'Com furos'], ['spokes', 'Raios'], ['star', 'Estrela'], ['classic', 'Clássica'], ['turbine', 'Turbina']], icon: WHEELICON, noTracks: true},
+  {tab: 'rodas', k: 'rim', t: 'Cor das rodas', sw: true},
+  {tab: 'frente', k: 'grille', t: 'Grade', o: [['chrome', 'Cromada'], ['hex', 'Colmeia'], ['bars', 'Barras'], ['mesh', 'Tela'], ['teeth', 'Dentes'], ['gold', 'Dourada'], ['none', 'Sem grade']], icon: GRILLEICON},
+  {tab: 'frente', k: 'lights', t: 'Faróis', o: [['round', 'Redondos'], ['square', 'Quadrados']], icon: v => v === 'square' ? ICON.lightSq() : ICON.light()},
+  {tab: 'frente', k: 'shield', t: 'Para-brisa', o: [['normal', 'Normal'], ['pala', 'Pala de sol'], ['tela', 'Tela de proteção'], ['aberto', 'Sem vidro']], icon: SHIELDICON},
+  {tab: 'frente', k: 'glass', t: 'Cor do vidro', num: true, o: GLASSES, icon: GLASSICON},
+  {tab: 'extras', k: 'exhaust', t: 'Escapamento', o: [['none', 'Sem'], ['stack', 'Chaminé'], ['tall', 'Chaminé alta'], ['side', 'Lateral'], ['zoomies', 'Curvos']], icon: EXHICON},
+  {tab: 'extras', k: 'skirt', t: 'Saia lateral', o: [['none', 'Sem'], ['saia', 'Saia'], ['estribo', 'Estribo'], ['tubo', 'Tubo cromado']], icon: SKIRTICON},
+  {tab: 'extras', k: 'ladder', t: 'Escada', o: [['none', 'Sem'], ['rear', 'Atrás'], ['roof', 'No teto']], icon: LADDERICON},
+  {tab: 'extras', tog: true, t: 'Extras'}];
+const TOGGLES = [['ledbar', 'Barra de LED', 'lightbar'], ['beacon', 'Giroflex', 'beacon'], ['fog', 'Faróis de milha', 'fog'], ['bull', 'Quebra-mato', 'bullbar']];
+const shopCfg = () => normCfg(cfg || MODELS[0].cfg);
+let shopOpen = false, shopTab = 'carro';
 function renderShop() {
   const c = shopCfg(), noTires = c.plat === 'tracks';
-  let h = '';
-  for (const r of SHOP) {
-    const off = r.k === 'tire' && noTires;
-    h += `<div class="srow"><h2 id="sh-${r.k}">${r.t}${off ? ' <small>(as esteiras não usam pneus)</small>' : ''}</h2><div class="opts" role="group" aria-labelledby="sh-${r.k}">`
-      + r.o.map(([v, n]) => `<button class="opt${r.k === 'body' ? ' big' : ''}" data-k="${r.k}" data-v="${v}" aria-pressed="${c[r.k] === v}" ${off ? 'disabled' : ''}>${r.icon(v)}<span>${n}</span></button>`).join('') + '</div></div>';
-  }
-  h += '<div class="srow"><h2 id="sh-x">Extras</h2><div class="opts" role="group" aria-labelledby="sh-x">'
-    + TOGGLES.map(([k, n, ic]) => `<button class="opt" data-k="${k}" data-tog="1" aria-pressed="${!!c[k]}">${ICON[ic]()}<span>${n}</span></button>`).join('') + '</div></div>';
-  for (const [k, n] of PAINTS) h += `<div class="srow"><h2 id="sh-${k}">${n}</h2><div class="colors" role="group" aria-labelledby="sh-${k}">`
-    + COLORS.map((cc, i) => `<button class="sw" data-k="${k}" data-ci="${i}" style="background:${cc[1]}" aria-label="${cc[0]}" title="${cc[0]}" aria-pressed="${c[k] === i}"></button>`).join('') + '</div></div>';
+  let h = `<div class="stabs" role="group" aria-label="Partes da oficina">${SHOP_TABS.map(([id, n]) => `<button data-stab="${id}" aria-pressed="${id === shopTab}">${n}</button>`).join('')}</div>`;
+  SHOP.filter(r => r.tab === shopTab).forEach((r, n) => {
+    const id = `sh-${shopTab}-${n}`, off = r.noTracks && noTires;
+    h += `<div class="srow"><h2 id="${id}">${r.t}${off ? ' <small>(as esteiras não usam pneus)</small>' : ''}</h2>`;
+    if (r.sw) h += `<div class="colors" role="group" aria-labelledby="${id}">` + COLORS.map((cc, i) => `<button class="sw" data-k="${r.k}" data-ci="${i}" style="background:${cc[1]}" aria-label="${cc[0]}" title="${cc[0]}" aria-pressed="${c[r.k] === i}"></button>`).join('') + '</div>';
+    else if (r.tog) h += `<div class="opts" role="group" aria-labelledby="${id}">` + TOGGLES.map(([k, nm, ic]) => `<button class="opt" data-k="${k}" data-tog="1" aria-pressed="${!!c[k]}">${ICON[ic]()}<span>${nm}</span></button>`).join('') + '</div>';
+    else h += `<div class="opts" role="group" aria-labelledby="${id}">` + r.o.map(([v, nm]) => `<button class="opt${r.big ? ' big' : ''}" data-k="${r.k}" data-v="${v}"${r.num ? ' data-num="1"' : ''} aria-pressed="${String(c[r.k]) === String(v)}" ${off ? 'disabled' : ''}>${r.icon(v)}<span>${nm}</span></button>`).join('') + '</div>';
+    h += '</div>';
+  });
   const sc = $('shopRows').scrollTop;
   $('shopRows').innerHTML = h; $('shopRows').scrollTop = sc;
 }
 $('shopRows').addEventListener('click', e => {
+  const tb = e.target.closest('[data-stab]');
+  if (tb) { shopTab = tb.dataset.stab; renderShop(); $('shopRows').scrollTop = 0; $('shopRows').querySelector(`[data-stab="${shopTab}"]`).focus(); return; }
   const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
-  const c = Object.assign({}, shopCfg()), k = b.dataset.k;
+  const c = shopCfg(), k = b.dataset.k;
   if (b.dataset.tog) c[k] = !c[k];
-  else if (b.dataset.ci != null) c[k] = +b.dataset.ci;
-  else { if (c[k] === b.dataset.v) return; c[k] = b.dataset.v; }
+  else if (b.dataset.ci != null) { if (c[k] === +b.dataset.ci) return; c[k] = +b.dataset.ci; }
+  else { const v = b.dataset.num ? +b.dataset.v : b.dataset.v; if (c[k] === v) return; c[k] = v; }
   const hand = handEdits;
   pushUndo(); compose(c); renderShop();
-  const row = SHOP.find(r => r.k === k), opt = row && row.o.find(o => o[0] === c[k]);
-  const what = opt ? row.t + ': ' + opt[1] : b.dataset.tog ? TOGGLES.find(t => t[0] === k)[1] + (c[k] ? ' ligado' : ' desligado') : PAINTS.find(p => p[0] === k)[1] + ': ' + COLORS[c[k]][0];
+  const fb = $('shopRows').querySelector(b.dataset.tog ? `[data-k="${k}"][data-tog]` : b.dataset.ci != null ? `[data-k="${k}"][data-ci="${c[k]}"]` : `[data-k="${k}"][data-v="${c[k]}"]`); if (fb) fb.focus();
+  const row = SHOP.find(r => r.k === k), opt = row && row.o && row.o.find(o => String(o[0]) === String(c[k]));
+  const what = opt ? row.t + ': ' + opt[1] : b.dataset.tog ? TOGGLES.find(t => t[0] === k)[1] + (c[k] ? ' ligado' : ' desligado') : row.t.replace(/ \(.*/, '') + ': ' + COLORS[c[k]][0];
   toast(hand ? what + ' · peças postas à mão saíram (Desfazer traz de volta)' : what);
 });
 function setShop(v) {
@@ -1460,7 +1933,7 @@ function resize() {
 }
 const narrow = () => innerWidth <= 760;
 const SHOPW = 332;
-function viewOff() { if (mode !== 'build') return [0, 0]; return narrow() ? [0, 284/Math.max(1, innerHeight)] : [(294 - (shopOpen ? SHOPW : 0))/Math.max(1, innerWidth), 0]; }
+function viewOff() { if (mode !== 'build') return [0, 0]; return narrow() ? [0, (shopOpen ? 340 : 284)/Math.max(1, innerHeight)] : [(294 - (shopOpen ? SHOPW : 0))/Math.max(1, innerWidth), 0]; }
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last)/1000); last = now;
@@ -1480,7 +1953,7 @@ function frame(now) {
     d.camPos = d.camPos ? add(d.camPos, scl(sub(want, d.camPos), Math.min(1, dt*3.5))) : want;
     cam.eye = d.camPos; cam.target = [d.x, d.y + 9, d.z];
   } else {
-    const W = innerWidth, H = innerHeight, sw = narrow() ? 0 : 294 + (shopOpen ? SHOPW : 0), sh = narrow() ? 284 : 0;
+    const W = innerWidth, H = innerHeight, sw = narrow() ? 0 : 294 + (shopOpen ? SHOPW : 0), sh = narrow() ? (shopOpen ? 340 : 284) : 0;
     const vf = 2*Math.atan(Math.tan(FOV/2)*(H - sh)/H), hf = 2*Math.atan(Math.tan(FOV/2)*aspect*(W - sw)/W);
     const R = 29, fit = R/Math.sin(Math.min(vf, hf)/2)*(narrow() ? 0.95 : 0.82);
     const dist = fit*cam.zoom, cp = Math.cos(cam.pitch);
